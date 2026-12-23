@@ -28,3 +28,28 @@ export function materiauxEnCsv(materiaux) {
   ].join(';')))
   return '\uFEFF' + lignes.join('\r\n')
 }
+
+/** DQE au format CSV (séparateur « ; », virgule décimale, BOM) : s'ouvre directement dans Excel. */
+export function dqeEnCsv(dqe) {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const nb = (v) => String(v ?? '').replace('.', ',')
+  const lignes = [['N°', 'Désignation', 'Unité', 'Quantité', 'PU (FCFA)', 'Montant HT (FCFA)', 'Remarque'].map(esc).join(';')]
+  ;(dqe?.lignes || []).forEach((l) => lignes.push([
+    esc(l.n), esc(l.des), esc(l.u), nb(l.q), nb(l.pu), nb(l.montant), esc(l.pu <= 0 ? 'sans prix' : l.estime ? 'prix estimé' : ''),
+  ].join(';')))
+  const total = (lib, v) => ['', esc(lib), '', '', '', nb(v), ''].join(';')
+  lignes.push('', total(dqe?.libelleTotal || 'Total HT', dqe?.ht), total('TVA 18 %', dqe?.tva), total('Total TTC', dqe?.ttc))
+  const reserves = [...(dqe?.raisonsIncomplet || []), ...(dqe?.alertes || []).filter((a) => a.niveau === 'bloquante').map((a) => a.msg)]
+  if (dqe?.perimetre) lignes.push('', [esc('Périmètre'), esc(dqe.perimetre)].join(';'))
+  reserves.forEach((r) => lignes.push([esc('Réserve'), esc(r)].join(';')))
+  return '\uFEFF' + lignes.join('\r\n')
+}
+
+/** Périmètre réellement chiffré, d'après les lignes du DQE (lots 11 = plomberie, 12 = électricité). */
+export function libellePerimetre(dqe) {
+  // Un poste sans prix (montant nul) n'entre pas dans le total : il ne compte pas dans le périmètre.
+  const chiffrees = (dqe?.lignes || []).filter((l) => l.montant > 0)
+  const lot = (n) => chiffrees.some((l) => String(l.n).startsWith(`${n}.`))
+  const grosOeuvre = chiffrees.some((l) => !/^1[12]\./.test(String(l.n)))
+  return [grosOeuvre && 'gros œuvre', lot(11) && 'plomberie', lot(12) && 'électricité'].filter(Boolean).join(' + ') || 'aucun poste chiffré'
+}

@@ -14,14 +14,18 @@
 // module par type, après validation humaine (écran « Vérifier la lecture »).
 import { api } from './api.js'
 import { messageCreditsInsuffisants } from './acces.js'
-import * as pdfjsLib from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.mjs?url'
 import { TYPES_PLANS, CLES_TYPES_PLANS, routerPlan, lireIFC } from 'civilestimateur-engine'
 import { consolider, estVide } from './planmerge.js'
 
 export { extractionToProject, normPiece, normMur, normPoteau } from './planmerge.js'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+// pdf.js n'est chargé qu'à la première lecture d'un PDF : l'application s'ouvre plus vite.
+async function chargerPdfjs() {
+  const pdfjsLib = await import('pdfjs-dist')
+  pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+  return pdfjsLib
+}
 
 export const PLAN_ACCEPTS = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp']
 export const PLAN_MAX_MB = 8
@@ -272,6 +276,7 @@ export function readBase64(file) {
 
 async function rasterizePDF(file) {
   const arrayBuffer = await file.arrayBuffer()
+  const pdfjsLib = await chargerPdfjs()
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
   const images = []
   for (let i = 1; i <= pdf.numPages; i++) {

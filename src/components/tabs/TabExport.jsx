@@ -3,7 +3,7 @@ import React, { useState, useRef } from 'react'
 import { FileDown, Loader, Image as ImageIcon, X, Palette, Plus, AlertOctagon } from 'lucide-react'
 import { Card, Button, SectionTitle, Label, Input, Badge } from '../ui/index.jsx'
 import { montantsIncomplets, exportAutorise } from '../../lib/metre.js'
-import { construireDQE } from '../../lib/calcul.js'
+import { construireDQE, libellePerimetre } from '../../lib/calcul.js'
 import ValidationExceptions from '../ValidationExceptions.jsx'
 import { fmtCFA, fmtDate } from '../../lib/format.js'
 import { pdfServeur, telecharger } from '../../lib/pdfServeur.js'
@@ -244,7 +244,7 @@ export default function TabExport({ proj, totaux, prix, params, setParams, alert
         {/* Récap chiffré */}
         <div className="bg-muted-bg border border-line rounded-xl2 p-4 mb-4 text-[13px]">
           <p>Projet : <b>{proj.titre || proj.entreprise || '(non renseigné)'}</b></p>
-          <p className="mt-1">{dqe.libelleTotal || 'Total HT'} : <b>{fmtCFA(dqe.ht)}</b> · TTC : <b>{fmtCFA(dqe.ttc)}</b> <span className="text-muted">(gros œuvre uniquement · {dqe.mode === 'decompose' ? 'prix décomposés' : 'prix composés'})</span></p>
+          <p className="mt-1">{dqe.libelleTotal || 'Total HT'} : <b>{fmtCFA(dqe.ht)}</b> · TTC : <b>{fmtCFA(dqe.ttc)}</b> <span className="text-muted">({libellePerimetre(dqe)} · {dqe.mode === 'decompose' ? 'prix décomposés' : 'prix composés'})</span></p>
           {alertes.length > 0 && (
             <p className="text-muted text-[12px] mt-1">
               {alertes.length} point(s) signalé(s) dans l'onglet DQE — ils ne sont pas imprimés dans le PDF.

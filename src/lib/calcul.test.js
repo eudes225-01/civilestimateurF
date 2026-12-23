@@ -3,7 +3,7 @@
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { metrerProjet, buildDQE, PRIX } from './metre.js'
-import { construireDQE, materiauxEnCsv } from './calcul.js'
+import { construireDQE, materiauxEnCsv, dqeEnCsv, libellePerimetre } from './calcul.js'
 
 const prixMap = Object.fromEntries(PRIX.map((p) => [p.code, p.sac || p.bi]))
 const niveau = { nom: 'RDC', rez: true, HSP: 3, surfPlancher: 100, plancher: 'dallePleine', murs: [{ type: 'agglo20', position: 'exterieur', L: 40, H: 3 }], poteaux: [{ nb: 4, a: 0.2, b: 0.2 }] }
@@ -39,4 +39,31 @@ describe('export CSV des matériaux', () => {
     assert.match(csv, /"ciment_beton";/)
     assert.match(csv, /\d,\d{2}/)
   })
+})
+
+test('dqeEnCsv : lignes, virgule décimale, totaux et réserves', () => {
+  const csv = dqeEnCsv({
+    lignes: [{ n: '1.1', des: 'Fouille "en rigole"', u: 'm3', q: 2.5, pu: 4000, montant: 10000, estime: true }],
+    ht: 10000, tva: 1800, ttc: 11800, raisonsIncomplet: ['1 poste(s) à prix estimé par défaut'],
+  })
+  assert.ok(csv.startsWith('\uFEFF'))
+  assert.match(csv, /"1\.1";"Fouille ""en rigole""";"m3";2,5;4000;10000;"prix estimé"/)
+  assert.match(csv, /"Total TTC";;;;11800;/)
+  assert.match(csv, /"Réserve";"1 poste/)
+})
+
+test('libellePerimetre : suit les lots réellement chiffrés', () => {
+  assert.equal(libellePerimetre({ lignes: [{ n: '1.1', montant: 1000 }] }), 'gros œuvre')
+  assert.equal(libellePerimetre({ lignes: [{ n: '1.1', montant: 1000 }, { n: '11.2', montant: 1000 }, { n: '12.1', montant: 1000 }] }), 'gros œuvre + plomberie + électricité')
+})
+
+test('libellePerimetre : projet partiel ou vide, sans gros œuvre annoncé à tort', () => {
+  assert.equal(libellePerimetre({ lignes: [{ n: '11.1', montant: 1000 }] }), 'plomberie')
+  assert.equal(libellePerimetre({ lignes: [{ n: '12.1', montant: 1000 }] }), 'électricité')
+  assert.equal(libellePerimetre({ lignes: [] }), 'aucun poste chiffré')
+})
+
+test('libellePerimetre : un poste sans prix n’est pas annoncé comme chiffré', () => {
+  assert.equal(libellePerimetre({ lignes: [{ n: '1.1', montant: 1000 }, { n: '11.1', montant: 0 }] }), 'gros œuvre')
+  assert.equal(libellePerimetre({ lignes: [{ n: '12.1', montant: 0 }] }), 'aucun poste chiffré')
 })

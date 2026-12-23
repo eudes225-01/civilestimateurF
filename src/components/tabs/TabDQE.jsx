@@ -3,10 +3,10 @@
 // et détail du métré dépliable par ligne — chaque total se justifie
 // élément par élément (A9).
 import React, { useMemo, useState } from 'react'
-import { AlertTriangle, AlertOctagon, Info, ChevronDown, ListTree } from 'lucide-react'
-import { Card, SectionTitle, Badge } from '../ui/index.jsx'
+import { AlertTriangle, AlertOctagon, Info, ChevronDown, ListTree, Download } from 'lucide-react'
+import { Card, SectionTitle, Badge, Button } from '../ui/index.jsx'
 import { montantsIncomplets } from '../../lib/metre.js'
-import { construireDQE } from '../../lib/calcul.js'
+import { construireDQE, dqeEnCsv, libellePerimetre } from '../../lib/calcul.js'
 import ModeChiffrage from '../dqe/ModeChiffrage.jsx'
 import MateriauxPanel from '../dqe/MateriauxPanel.jsx'
 import MetreDetaille from '../dqe/MetreDetaille.jsx'
@@ -14,6 +14,7 @@ import HypothesesPanel from '../dqe/HypothesesPanel.jsx'
 import ValidationExceptions from '../ValidationExceptions.jsx'
 import { buildSousDetail } from '../../lib/metre.js'
 import { fmtCFA, fmtNum } from '../../lib/format.js'
+import { telecharger } from '../../lib/pdfServeur.js'
 import { lignesSurPrixEstimes } from '../../lib/prixEstimes.js'
 
 const ALERTE_STYLE = {
@@ -142,7 +143,9 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
       <Card className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <SectionTitle className="mb-0">Devis Quantitatif Estimatif</SectionTitle>
-          <div className="flex gap-1.5"><Badge variant="ind">{dqe.mode === 'decompose' ? 'Prix décomposés' : 'Prix composés'}</Badge><Badge variant="lat">K = {params.K}</Badge></div>
+          <div className="flex gap-1.5"><Badge variant="ind">{dqe.mode === 'decompose' ? 'Prix décomposés' : 'Prix composés'}</Badge><Badge variant="lat">K = {params.K}</Badge>
+            <Button variant="accent" size="sm" onClick={() => telecharger(new Blob([dqeEnCsv(dqe)], { type: 'text/csv;charset=utf-8' }), 'dqe.csv')}><Download size={13} /> Exporter CSV</Button>
+          </div>
         </div>
 
         {/* ── Périmètre couvert (B2) ── */}
@@ -236,13 +239,13 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
               <p className="font-bold text-[16px] mt-1 font-mono tabular-nums text-soleil-deep">{fmtCFA(dqe.tva)}</p>
             </div>
             <div className="rounded-[12px] px-4 py-3 text-center text-white bg-gradient-to-br from-indigo to-laterite shadow-glow">
-              <p className="text-[11.5px] opacity-80 uppercase tracking-wide">Total TTC — gros œuvre</p>
+              <p className="text-[11.5px] opacity-80 uppercase tracking-wide">Total TTC — {libellePerimetre(dqe)}</p>
               <p className="font-bold text-[18px] mt-1 font-mono tabular-nums">{fmtCFA(dqe.ttc)}</p>
             </div>
           </div>
           <p className="text-[12px] text-muted mt-3">
             Prix unitaires majorés par K = {params.K} (aléas + frais généraux + bénéfice). Base {prixInfo?.version || dqe.baseDePrix?.version || 'RPR'}{(prixInfo?.date || dqe.baseDePrix?.date) ? ` (${prixInfo?.date || dqe.baseDePrix?.date})` : ''}.
-            <b> Total gros œuvre uniquement, hors second œuvre.</b> Estimation indicative : ne remplace pas
+            <b> Périmètre du total : {libellePerimetre(dqe)}. Les autres lots ne sont pas compris.</b> Estimation indicative : ne remplace pas
             un métré d'exécution ni les prix réels du marché.
           </p>
         </div>
