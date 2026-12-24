@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import {
   ArrowRight, Shield,
-  Calculator, FileCheck2, ScanLine, Check, ChevronDown,
+  Calculator, FileCheck2, ScanLine, Check, ChevronDown, GraduationCap,
 } from 'lucide-react'
 import { Badge } from './ui/index.jsx'
 import { LogoMark } from './Logo.jsx'
@@ -18,6 +18,8 @@ import { APP_GRATUITE } from '../config/mode.js'
 
 // Lien « ArchiNova » du pied de page → site portfolio de l'équipe (VITE_PORTFOLIO_URL).
 const PORTFOLIO_URL = import.meta.env.VITE_PORTFOLIO_URL || ''
+// Certification « CivilEstimator User » sur ArchiNova Academy (VITE_ACADEMY_URL). Vide : encart masqué.
+const ACADEMY_URL = import.meta.env.VITE_ACADEMY_URL || 'https://www.archinova-academy.site/'
 
 // Résumé des conditions : en version gratuite, plus de mention des crédits CST ni du paiement.
 const RESUME_CONDITIONS = APP_GRATUITE
@@ -211,6 +213,23 @@ export function Onboarding({ onStart, userId }) {
           </div>
         </div>
       </div>
+
+      {/* ── CERTIFICATION ── */}
+      {ACADEMY_URL && (
+        <div className="max-w-[1180px] xl:max-w-none xl:px-10 2xl:px-14 mx-auto px-[18px] pb-10">
+          <div className="rounded-xl2 border-2 border-indigo/15 bg-card p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+            <GraduationCap size={32} className="shrink-0 text-indigo" />
+            <div className="flex-1">
+              <h3 className="text-[17px] font-display font-bold">Vous voulez approfondir votre maîtrise de CivilEstimator ?</h3>
+              <p className="text-muted text-[13px] mt-0.5">Passez la certification CivilEstimator User sur ArchiNova Academy.</p>
+            </div>
+            <a href={ACADEMY_URL} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo px-5 py-3 text-[14px] font-semibold text-white hover:opacity-90">
+              Obtenir la certification <ArrowRight size={16} />
+            </a>
+          </div>
+        </div>
+      )}
       <Conditions ouvert={conditions} onFermer={() => setConditions(false)} />
     </div>
   )
@@ -247,3 +266,4 @@ export function Footer({ prix }) {
     </footer>
   )
 }
+
