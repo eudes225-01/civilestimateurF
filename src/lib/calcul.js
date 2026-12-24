@@ -2,6 +2,7 @@
 // Point d'appel UNIQUE du DQE côté frontend. Aucune formule ici : tout le calcul vit dans le moteur partagé
 // (civilestimateur-engine). Ce fichier ne fait que transmettre les réglages du projet (mode de chiffrage, K,
 // couverture de lecture) pour que TabDQE, TabExport et le PDF produisent exactement le même DQE.
+import { creerXlsx } from './xlsx.js'
 import { buildDQE } from './metre.js'
 
 export function construireDQE(totaux, prixMap, params = {}, couverture) {
@@ -52,4 +53,16 @@ export function libellePerimetre(dqe) {
   const lot = (n) => chiffrees.some((l) => String(l.n).startsWith(`${n}.`))
   const grosOeuvre = chiffrees.some((l) => !/^1[12]\./.test(String(l.n)))
   return [grosOeuvre && 'gros œuvre', lot(11) && 'plomberie', lot(12) && 'électricité'].filter(Boolean).join(' + ') || 'aucun poste chiffré'
+}
+
+/** DQE en classeur Excel (.xlsx), avec des quantités et montants numériques. */
+export function dqeEnXlsx(dqe) {
+  const lignes = [['N°', 'Désignation', 'Unité', 'Quantité', 'PU (FCFA)', 'Montant HT (FCFA)', 'Remarque']]
+  ;(dqe?.lignes || []).forEach((l) => lignes.push([String(l.n), l.des, l.u, Number(l.q), Number(l.pu), Number(l.montant), l.pu <= 0 ? 'sans prix' : l.estime ? 'prix estimé' : '']))
+  const total = (lib, v) => ['', lib, '', '', '', Number(v)]
+  lignes.push([], total(dqe?.libelleTotal || 'Total HT', dqe?.ht), total('TVA 18 %', dqe?.tva), total('Total TTC', dqe?.ttc))
+  const reserves = [...(dqe?.raisonsIncomplet || []), ...(dqe?.alertes || []).filter((a) => a.niveau === 'bloquante').map((a) => a.msg)]
+  if (dqe?.perimetre) lignes.push([], ['Périmètre', dqe.perimetre])
+  reserves.forEach((r) => lignes.push(['Réserve', r]))
+  return creerXlsx(lignes, { largeurs: [8, 60, 8, 12, 14, 18, 14] })
 }

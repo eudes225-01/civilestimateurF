@@ -6,7 +6,7 @@ import React, { useMemo, useState } from 'react'
 import { AlertTriangle, AlertOctagon, Info, ChevronDown, ListTree, Download } from 'lucide-react'
 import { Card, SectionTitle, Badge, Button } from '../ui/index.jsx'
 import { montantsIncomplets } from '../../lib/metre.js'
-import { construireDQE, dqeEnCsv, libellePerimetre } from '../../lib/calcul.js'
+import { construireDQE, dqeEnCsv, dqeEnXlsx, libellePerimetre } from '../../lib/calcul.js'
 import ModeChiffrage from '../dqe/ModeChiffrage.jsx'
 import MateriauxPanel from '../dqe/MateriauxPanel.jsx'
 import MetreDetaille from '../dqe/MetreDetaille.jsx'
@@ -145,6 +145,7 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
           <SectionTitle className="mb-0">Devis Quantitatif Estimatif</SectionTitle>
           <div className="flex gap-1.5"><Badge variant="ind">{dqe.mode === 'decompose' ? 'Prix décomposés' : 'Prix composés'}</Badge><Badge variant="lat">K = {params.K}</Badge>
             <Button variant="accent" size="sm" onClick={() => telecharger(new Blob([dqeEnCsv(dqe)], { type: 'text/csv;charset=utf-8' }), 'dqe.csv')}><Download size={13} /> Exporter CSV</Button>
+            <Button variant="accent" size="sm" onClick={() => telecharger(new Blob([dqeEnXlsx(dqe)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'dqe.xlsx')}><Download size={13} /> Exporter Excel</Button>
           </div>
         </div>
 

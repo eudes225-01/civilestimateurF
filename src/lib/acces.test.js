@@ -89,10 +89,20 @@ test('le premier appel d’une lecture porte le drapeau « début » (solde mini
   assert.match(api, /'\/api\/credits\/confirmation\/renvoyer'/)
 })
 
-test('conditions : version 3.4, crédits CST, forfaits et solde minimum', () => {
+test('conditions : version 3.5, crédits CST, forfaits et solde minimum', () => {
   const src = lire('../data/politiques.js')
-  assert.match(src, /POLITIQUES_VERSION = "3\.4"/)
+  assert.match(src, /POLITIQUES_VERSION = "3\.5"/)
   assert.match(src, /2 500, 5 000, 10 000 ou 20 000 FCFA/)
-  assert.match(src, /solde d'au moins 2 487 CST/)
+  assert.match(src, /solde d'au moins 2 500 CST/)
   assert.doesNotMatch(src, /Premium|abonnement Premium|rappel d'échéance/)
+})
+
+test('conditions : la page publique reprend la version et le texte de l’application', async () => {
+  // import.meta.env n'existe que sous Vite : on le retire pour charger le module sous Node.
+  const code = lire('../data/politiques.js').replace('import.meta.env.VITE_CONTACT_EMAIL || ', '')
+  const { POLITIQUES_VERSION, sectionsPourMode } = await import(`data:text/javascript,${encodeURIComponent(code)}`)
+  const page = lire('../../public/conditions.html')
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  assert.ok(page.includes(`Version ${POLITIQUES_VERSION} `))
+  for (const s of sectionsPourMode(false)) for (const l of s.c.split('\n').filter(Boolean)) assert.ok(page.includes(esc(l)), s.t)
 })
