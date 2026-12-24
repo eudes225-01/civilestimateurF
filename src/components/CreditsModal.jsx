@@ -99,7 +99,7 @@ export default function CreditsModal({ ouvert, onFermer, credits }) {
           {tarif && <Ligne Ic={CreditCard} titre="Tarif au token" valeur={`${fmtCst(tarif.entreeMillion)} / M lus · ${fmtCst(tarif.sortieMillion)} / M produits`} />}
           <Ligne Ic={ShieldCheck} titre="Paiement" valeur="FedaPay · Mobile Money ou carte" />
         </div>
-        <p className="mt-2 text-[11.5px] text-muted">1 FCFA = 1 CST. Seul le coût réellement consommé est débité ; vos crédits n'expirent pas.</p>
+        <p className="mt-2 text-[11.5px] text-muted">1 FCFA = 1 CST. Une lecture réussie est facturée au minimum 2 500 CST, davantage si le coût réel est supérieur. Certains crédits achetés à partir du 1er décembre 2026 expirent selon les conditions ci-dessous.</p>
 
         <p className="mt-4 text-[12.5px] font-semibold">Choisissez un forfait</p>
         <div role="radiogroup" aria-label="Forfaits de crédits" className="mt-2 grid grid-cols-2 gap-2">
@@ -132,7 +132,7 @@ export default function CreditsModal({ ouvert, onFermer, credits }) {
           <span>
             J'ai lu et j'accepte les{' '}
             <button type="button" className="underline text-indigo font-semibold" onClick={(e) => { e.preventDefault(); setConditions(true) }}>conditions d'utilisation</button>{' '}
-            (version {POLITIQUES_VERSION}). Une lecture réussie coûte au minimum 2 487 CST ; si les tokens réellement traités dépassent ce montant, leur coût réel s'applique. Les crédits achetés à partir du 1er décembre 2026 expirent un mois après le dernier achat soumis à expiration, et les crédits antérieurs restent protégés même après une recharge (rappel par e-mail avant l'échéance).
+            (version {POLITIQUES_VERSION}). Une lecture réussie coûte au minimum 2 500 CST ; si les tokens réellement traités dépassent ce montant, leur coût réel s'applique. Les crédits achetés à partir du 1er décembre 2026 expirent un mois après le dernier achat soumis à expiration, et les crédits antérieurs restent protégés même après une recharge (rappel par e-mail avant l'échéance).
           </span>
         </label>
         {verification && <p role="status" className="mt-4 text-[13px] text-muted inline-flex items-center gap-2"><Loader size={14} className="animate-spin" /> Confirmation de votre paiement…</p>}
