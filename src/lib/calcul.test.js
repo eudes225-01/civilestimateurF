@@ -44,11 +44,11 @@ describe('export CSV des matériaux', () => {
 test('dqeEnCsv : lignes, virgule décimale, totaux et réserves', () => {
   const csv = dqeEnCsv({
     lignes: [{ n: '1.1', des: 'Fouille "en rigole"', u: 'm3', q: 2.5, pu: 4000, montant: 10000, estime: true }],
-    ht: 10000, tva: 1800, ttc: 11800, raisonsIncomplet: ['1 poste(s) à prix estimé par défaut'],
+    coutTTC: 10000, marge: 3000, ht: 11017, tva: 1983, ttc: 13000, raisonsIncomplet: ['1 poste(s) à prix estimé par défaut'],
   })
   assert.ok(csv.startsWith('\uFEFF'))
-  assert.match(csv, /"1\.1";"Fouille ""en rigole""";"m3";2,5;4000;10000;"prix estimé"/)
-  assert.match(csv, /"Total TTC";;;;11800;/)
+  assert.match(csv, /"1\.1";"Fouille ""en rigole""";"m3";2,5;4000 TTC;10000;"prix estimé"/)
+  assert.match(csv, /"Prix de vente TTC";;;;13000;/)
   assert.match(csv, /"Réserve";"1 poste/)
 })
 

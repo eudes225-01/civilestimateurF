@@ -15,7 +15,13 @@ export default function TabPrix({ prix, setPrix, prixInfo, params, setParams }) 
     setPrix(n)
   }
 
-  const reinit = (i) => { const n = [...prix]; n[i] = { ...n[i], pu: prixParDefaut(n[i]) }; setPrix(n) }
+  const changerStatutTVA = (i, assujettiTVA) => {
+    const n = [...prix]
+    n[i] = { ...n[i], assujettiTVA }
+    setPrix(n)
+  }
+
+  const reinit = (i) => { const n = [...prix]; n[i] = { ...n[i], pu: prixParDefaut(n[i]), assujettiTVA: n[i].assujettiTVADefaut }; setPrix(n) }
   const K = coeffK(params?.K)
   const nbEstimes = prix.filter(estEstime).length
 
@@ -36,8 +42,8 @@ export default function TabPrix({ prix, setPrix, prixInfo, params, setParams }) 
         <div className="mb-4"><ModeChiffrage params={params} setParams={setParams} /></div>
         <p className="text-[13px] text-muted mb-4">
           Chaque poste a un prix moyen par défaut : modifiez-le selon vos fournisseurs et la réalité de votre terrain.
-          Saisissez le <strong>prix de base (déboursé sec)</strong> : le coefficient K ci-dessous est ajouté automatiquement
-          pour obtenir le prix de vente du DQE.
+          Saisissez le prix indiqué par le RPR : <strong>TTC si l’article est assujetti à la TVA, HT s’il est exonéré</strong>.
+          K s’applique au total HT ; la TVA de 18 % ne s’ajoute qu’aux lignes taxables. Le statut détermine si le prix saisi est lu comme TTC ou comme HT.
         </p>
 
         {/* Coefficient K : modifiable ici, là où l'on règle les prix */}
@@ -62,8 +68,8 @@ export default function TabPrix({ prix, setPrix, prixInfo, params, setParams }) 
             <RotateCcw size={12} /> 1,30
           </button>
           <span className="text-[12px] text-muted">
-            Prix de vente = prix de base × K (aléas, frais généraux, bénéfice) → <strong>+{fmtNum((K - 1) * 100, 0)} %</strong>
-            {Number(params?.K) < 1 && params?.K !== '' ? ' — attention : K < 1 vend sous le prix de base.' : ''}
+            K (de 1 à 2) couvre les aléas, frais généraux et bénéfice → <strong>+{fmtNum((K - 1) * 100, 0)} %</strong> du coût HT
+            {Number(params?.K) < 1 && params?.K !== '' ? ' — attention : K < 1 vend sous le coût des travaux.' : ''}
             {(params?.K === '' || !(Number(params?.K) > 0)) ? ` — champ vide : K = ${String(KDEFAUT).replace('.', ',')} appliqué.` : ''}
           </span>
         </div>
@@ -95,9 +101,10 @@ export default function TabPrix({ prix, setPrix, prixInfo, params, setParams }) 
                 <th className="text-left py-2 pr-3 font-bold">Code</th>
                 <th className="text-left py-2 pr-3 font-bold">Désignation</th>
                 <th className="text-center py-2 pr-3 font-bold">U</th>
-                <th className="text-right py-2 pr-3 font-bold">Prix par défaut</th>
-                <th className="text-right py-2 pr-3 font-bold w-[140px]">Votre prix de base (FCFA)</th>
-                <th className="text-right py-2 font-bold">Prix de vente (× K)</th>
+                <th className="text-right py-2 pr-3 font-bold">Défaut (TTC/HT)</th>
+                <th className="text-center py-2 pr-3 font-bold">TVA</th>
+                <th className="text-right py-2 pr-3 font-bold w-[140px]">Votre prix RPR (FCFA)</th>
+                <th className="text-right py-2 font-bold">Après K (TTC/HT)</th>
               </tr>
             </thead>
             <tbody>
@@ -113,6 +120,17 @@ export default function TabPrix({ prix, setPrix, prixInfo, params, setParams }) 
                     </td>
                     <td className="py-2 pr-3 text-center text-muted">{p.unite}</td>
                     <td className="py-2 pr-3 text-right text-muted">{fmtNum(prixParDefaut(p), 0)}</td>
+                    <td className="py-2 pr-3 text-center">
+                      <select
+                        aria-label={`Statut TVA — ${p.designation}`}
+                        value={p.assujettiTVA === false ? 'exonere' : 'taxable'}
+                        onChange={(e) => changerStatutTVA(origIdx, e.target.value === 'taxable')}
+                        className="rounded-md border border-line bg-card px-2 py-1 text-[11px]"
+                      >
+                        <option value="taxable">TVA 18 %</option>
+                        <option value="exonere">Exonéré</option>
+                      </select>
+                    </td>
                     <td className="py-2 pr-3 text-right">
                       <Input
                           type="number"
@@ -128,7 +146,7 @@ export default function TabPrix({ prix, setPrix, prixInfo, params, setParams }) 
                         </button>
                       )}
                     </td>
-                    <td className="py-2 text-right font-mono tabular-nums text-muted">{fmtNum(Math.round((p.pu || 0) * K), 0)}</td>
+                    <td className="py-2 text-right font-mono tabular-nums text-muted">{fmtNum(Math.round((p.pu || 0) * K), 0)} {p.assujettiTVA === false ? 'HT' : 'TTC'}</td>
                   </tr>
                 )
               })}

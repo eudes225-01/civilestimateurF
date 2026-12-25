@@ -240,17 +240,19 @@ export async function exportPdfLegacy({ proj, totaux, brand, opts, dqe, materiau
     startY: y,
     margin: { left: M, right: M, bottom: 18 },
     theme: 'grid',
-    head: [['N°', 'Désignation des ouvrages', 'Unité', 'Qté', 'Prix U (FCFA)', 'Prix total (FCFA)']],
+    head: [['N°', 'Désignation des ouvrages', 'Unité', 'Qté', 'PU RPR (TTC/HT)', 'Montant TTC (FCFA)']],
     body: chapitres.flatMap((c) => [
       [{ content: `${c.n}  ${c.titre}`, colSpan: 6, styles: { fontStyle: 'bold', fillColor: [208, 208, 208], textColor: 26, halign: 'left' } }],
-      ...c.lignes.map((l) => [l.n, designationPdf(l.des), l.u, pdfNum(l.q, 2), pdfNum(l.pu, 0), pdfNum(l.montant, 0)]),
+      ...c.lignes.map((l) => [l.n, designationPdf(l.des), l.u, pdfNum(l.q, 2), `${pdfNum(l.pu, 0)} ${l.assujettiTVA ? 'TTC' : 'HT'}`, pdfNum(l.montant, 0)]),
       [{ content: `Sous-total ${c.n} — ${c.titre}`, colSpan: 5, styles: { fontStyle: 'bold', fillColor: [227, 227, 227], textColor: 26, halign: 'right' } },
         { content: pdfNum(c.lignes.reduce((s, l) => s + l.montant, 0), 0), styles: { fontStyle: 'bold', fillColor: [227, 227, 227], textColor: 26, halign: 'right' } }],
     ]),
     foot: [
-      ['', '', '', '', 'Total HT', pdfNum(dqe.ht, 0)],
-      ['', '', '', '', 'TVA 18 %', pdfNum(dqe.tva, 0)],
-      ['', '', '', '', 'Total TTC', pdfNum(dqe.ttc, 0)],
+      ['', '', '', '', 'Coût travaux TTC', pdfNum(dqe.coutTTC, 0)],
+      ['', '', '', '', `Frais, aléas, bénéfice (K = ${pdfNum(dqe.K, 2)})`, pdfNum(dqe.marge, 0)],
+      ['', '', '', '', 'Prix de vente TTC', pdfNum(dqe.ttc, 0)],
+      ['', '', '', '', 'dont HT', pdfNum(dqe.ht, 0)],
+      ['', '', '', '', 'dont TVA 18 %', pdfNum(dqe.tva, 0)],
     ],
     styles: { fontSize: 8.5, cellPadding: { top: 2, right: 2.5, bottom: 2, left: 2.5 }, overflow: 'linebreak', valign: 'middle' },
     headStyles: { fillColor: [227, 227, 227], textColor: 26, fontStyle: 'bold', halign: 'center' },
@@ -340,7 +342,7 @@ export async function exportPdfLegacy({ proj, totaux, brand, opts, dqe, materiau
     doc.setPage(i)
     if (opts.pageGarde && i === 1) continue
     doc.setFontSize(6.5); doc.setTextColor(120, 120, 120)
-    const pied = [proj.entreprise, 'barème RPR 26.2 (mars 2026)'].filter(Boolean).join(' — ')
+    const pied = [proj.entreprise, 'barème RPR 27.0 (septembre 2026)'].filter(Boolean).join(' — ')
     doc.text(pied, M, H - 3)
     doc.text(`${i} / ${pageCount}`, W - M, H - 3, { align: 'right' })
   }

@@ -69,7 +69,7 @@ function Exception({ x, onConfirmer, onCorriger, onAnnuler, montant }) {
       </div>
 
       {x.etat === 'a_confirmer' && montant > 0 && (
-        <p className="mt-1.5 text-[11.5px] text-soleil-deep font-semibold">Montant concerné dans le devis : {fmtCFA(montant)} HT</p>
+        <p className="mt-1.5 text-[11.5px] text-soleil-deep font-semibold">Montant concerné dans le devis : {fmtCFA(montant)} TTC</p>
       )}
 
       {x.etat === 'a_confirmer' ? (

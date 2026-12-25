@@ -5,14 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build --configLoader native",
     "preview": "vite preview",
     "test": "node --test"
   },
   "dependencies": {
     "@emailjs/browser": "^4.3.3",
     "@supabase/supabase-js": "^2.45.0",
-    "civilestimateur-engine": "github:eudes225-01/civilestimateurB#v3.1.0",
+    "civilestimateur-engine": "github:eudes225-01/civilestimateurB#v3.2.0",
     "jspdf": "4.2.1",
     "jspdf-autotable": "5.0.9",
     "lucide-react": "^0.383.0",

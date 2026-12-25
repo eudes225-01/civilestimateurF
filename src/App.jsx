@@ -87,7 +87,7 @@ export default function App() {
   const [proj, setProj] = useState(projVide)
   const [params, setParams] = useState(paramsVides)
   const [levels, setLevels] = useState(niveauxVides)
-  const [prix, setPrix] = useState(PRIX.map((p) => ({ ...p, pu: p.sac ?? p.bi })))
+  const [prix, setPrix] = useState(PRIX.map((p) => ({ ...p, pu: p.sac ?? p.bi, assujettiTVADefaut: p.assujettiTVA !== false, assujettiTVA: p.assujettiTVA !== false })))
   // Version du barème affichée (PDF, onglet Prix, pied de page).
   const [prixInfo, setPrixInfo] = useState({ version: PRIX_VERSION, date: PRIX_DATE, source: 'local' })
 
@@ -105,7 +105,14 @@ export default function App() {
         if (!n) return p
         const ancienDefaut = p.sac ?? p.bi
         const modifie = p.pu !== ancienDefaut
-        return { ...p, designation: n.designation, unite: n.unite, bi: n.bi, sac: n.sac, estime: n.estime === true, pu: modifie ? p.pu : (n.sac ?? n.bi) }
+        const nouveauStatut = typeof n.assujettiTVA === 'boolean' ? n.assujettiTVA : p.assujettiTVADefaut
+        const statutModifie = p.assujettiTVA !== p.assujettiTVADefaut
+        return {
+          ...p, designation: n.designation, unite: n.unite, bi: n.bi, sac: n.sac, estime: n.estime === true,
+          assujettiTVADefaut: nouveauStatut,
+          assujettiTVA: statutModifie ? p.assujettiTVA : nouveauStatut,
+          pu: modifie ? p.pu : (n.sac ?? n.bi),
+        }
       }))
       setPrixInfo({ version: r.version, date: r.date, source: r.source || 'backend' })
     }).catch(() => {})
@@ -152,7 +159,11 @@ export default function App() {
       setProj({ ...projVide(), ...(d.proj || {}), titre: titreBase })
       setParams({ ...paramsVides(), ...(d.params || {}) })
       setLevels(Array.isArray(d.levels) && d.levels.length ? d.levels : niveauxVides())
-      setPrix((cur) => cur.map((x) => ({ ...x, pu: d.prixModifies && x.code in d.prixModifies ? d.prixModifies[x.code] : (x.sac ?? x.bi) })))
+      setPrix((cur) => cur.map((x) => ({
+        ...x,
+        pu: d.prixModifies && x.code in d.prixModifies ? d.prixModifies[x.code] : (x.sac ?? x.bi),
+        assujettiTVA: d.assujettiTVAModifies && x.code in d.assujettiTVAModifies ? d.assujettiTVAModifies[x.code] : x.assujettiTVADefaut,
+      })))
       setDepots({}); setConserves(d.plans || {})
       setProjetId(p.id); setEtatSauvegarde('idle'); setStarted(true); setTab('projet')
     } catch { setEtatSauvegarde('error') }
@@ -161,7 +172,7 @@ export default function App() {
   const nouveauProjet = (nom) => {
     clearTimeout(minuteur.current)
     setProj({ ...projVide(), titre: typeof nom === 'string' ? nom.trim() : '' }); setParams(paramsVides()); setLevels(niveauxVides())
-    setPrix((cur) => cur.map((x) => ({ ...x, pu: x.sac ?? x.bi })))
+    setPrix((cur) => cur.map((x) => ({ ...x, pu: x.sac ?? x.bi, assujettiTVA: x.assujettiTVADefaut })))
     setDepots({}); setConserves({}); setProjetId(null); setEtatSauvegarde('idle'); setTab('projet')
   }
 

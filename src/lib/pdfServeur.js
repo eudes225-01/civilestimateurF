@@ -22,8 +22,8 @@ export function construireModele({ proj, totaux, brand, opts, dqe, materiaux }) 
     },
     opts,
     dqe: {
-      lignes: dqe.lignes.map(({ n, des, u, q, pu, montant, detail }) => ({ n, des: libellePdf(des), u, q, pu, montant, detail })),
-      ht: dqe.ht, tva: dqe.tva, ttc: dqe.ttc,
+      lignes: dqe.lignes.map(({ n, des, u, q, pu, assujettiTVA, montant, detail }) => ({ n, des: libellePdf(des), u, q, pu, assujettiTVA, montant, detail })),
+      coutTTC: dqe.coutTTC, K: dqe.K, ht: dqe.ht, tva: dqe.tva, ttc: dqe.ttc,
       mode: dqe.mode,
     },
     materiaux: (materiaux?.synthese || totaux.materiaux?.synthese || []).map(({ code, designation, unite, quantite, quantiteCommande, ouvrages }) => ({ code, designation: libellePdf(designation), unite, quantite, quantiteCommande, ouvrages })),

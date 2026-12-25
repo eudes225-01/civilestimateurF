@@ -43,7 +43,8 @@ export default function TabExport({ proj, totaux, prix, params, setParams, alert
   const [hexSaisi, setHexSaisi] = useState(null) // saisie en cours dans le champ #RRGGBB (null : suit la couleur choisie)
 
   const prixMap = Object.fromEntries(prix.map((p) => [p.code, p.pu]))
-  const dqe = construireDQE(totaux, prixMap, params, couverture)
+  const assujettiTVA = Object.fromEntries(prix.map((p) => [p.code, p.assujettiTVA !== false]))
+  const dqe = construireDQE(totaux, prixMap, params, couverture, assujettiTVA)
   // Une donnée « à confirmer » bloque l'export ; une valeur par défaut explicitement confirmée ne le bloque plus.
   // La trace de confirmation reste dans le projet : le PDF client n'en contient aucune.
   // Erreur ou donnée manquante : le PDF n'est pas généré et chaque cause est listée en rouge.
@@ -244,13 +245,14 @@ export default function TabExport({ proj, totaux, prix, params, setParams, alert
         {/* Récap chiffré */}
         <div className="bg-muted-bg border border-line rounded-xl2 p-4 mb-4 text-[13px]">
           <p>Projet : <b>{proj.titre || proj.entreprise || '(non renseigné)'}</b></p>
-          <p className="mt-1">{dqe.libelleTotal || 'Total HT'} : <b>{fmtCFA(dqe.ht)}</b> · TTC : <b>{fmtCFA(dqe.ttc)}</b> <span className="text-muted">({libellePerimetre(dqe)} · {dqe.mode === 'decompose' ? 'prix décomposés' : 'prix composés'})</span></p>
+          <p className="mt-1">{dqe.libelleTotal || 'Coût des travaux TTC'} : <b>{fmtCFA(dqe.coutTTC)}</b> · Prix de vente TTC : <b>{fmtCFA(dqe.ttc)}</b> <span className="text-muted">({libellePerimetre(dqe)} · {dqe.mode === 'decompose' ? 'prix décomposés' : 'prix composés'})</span></p>
+          <p className="text-muted text-[12px] mt-1">Le RPR donne les prix TTC pour les postes taxables et HT pour les postes exonérés. K s’applique au total HT ; la TVA de 18 % ne concerne que les postes taxables.</p>
           {alertes.length > 0 && (
             <p className="text-muted text-[12px] mt-1">
               {alertes.length} point(s) signalé(s) dans l'onglet DQE — ils ne sont pas imprimés dans le PDF.
             </p>
           )}
-          <p className="text-muted text-[12px] mt-1">{dqe.lignes.length} postes · K = {params.K} · TVA 18 %</p>
+          <p className="text-muted text-[12px] mt-1">{dqe.lignes.length} postes · K = {params.K} sur le HT · TVA 18 % sur les seules lignes taxables</p>
           <p className="text-muted text-[12px] mt-1">
             {[
               opts.pageGarde && 'page de garde',
@@ -271,7 +273,7 @@ export default function TabExport({ proj, totaux, prix, params, setParams, alert
                 {blocages.map((b, i) => <li key={i}>{b}</li>)}
               </ul>
             )}
-            {montantIncomplet > 0 && <p className="mt-2 text-[12.5px] font-semibold">{fmtCFA(montantIncomplet)} HT du devis dépendent de données encore à confirmer.</p>}
+            {montantIncomplet > 0 && <p className="mt-2 text-[12.5px] font-semibold">{fmtCFA(montantIncomplet)} TTC du coût des travaux dépendent de données encore à confirmer.</p>}
           </div>
         )}
 

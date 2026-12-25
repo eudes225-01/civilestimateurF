@@ -1,18 +1,18 @@
 // src/lib/sousDetail.js
 // Sous-Détail des Prix Unitaires (SDPU) — décomposition du déboursé sec
 // (matériaux + main d'œuvre + matériel) pour chaque poste du DQE, conformément
-// aux usages des bureaux d'études BTP au Bénin (méthode RPR 26.2).
+// aux usages des bureaux d'études BTP au Bénin (usage des bureaux d'études).
 //
 // Pour chaque poste, on exprime la composition du prix de base (bi, avant
-// majoration par K) en parts de matériaux, main d'œuvre et matériel/divers.
+// bénéfice) en parts de matériaux, main d'œuvre et matériel/divers.
 // Ces clés de répartition sont des moyennes de marché indicatives ; un BET
 // peut les ajuster selon ses propres bordereaux de sous-détail.
 
 // Répartition (%) du déboursé sec par poste — calée sur les pratiques du
 // marché béninois pour des ouvrages de bâtiment courant (BTP résidentiel/tertiaire).
 const REPARTITIONS = {
-  '6019…1676': { mat: 10, mo: 75, mat2: 15 },   // Fouille en rigole (sol meuble)
-  '6019…1677': { mat: 8,  mo: 78, mat2: 14 },   // Fouille en rigole (sol dur)
+  '6019…1875': { mat: 10, mo: 75, mat2: 15 },   // Fouille en rigole (sol meuble)
+  'fouille_dure': { mat: 8,  mo: 78, mat2: 14 },   // Fouille en rigole (sol dur)
   '6019…1198': { mat: 70, mo: 20, mat2: 10 },   // Béton de propreté 150 kg/m³
   '6019…1195': { mat: 72, mo: 20, mat2: 8  },   // Béton armé semelles/chaînage 350 kg/m³
   '6019…2376': { mat: 70, mo: 22, mat2: 8  },   // Dalle pleine BA 350 kg/m³
@@ -68,12 +68,11 @@ export const COMPOSANTES = {
 /**
  * Construit le sous-détail (déboursé sec décomposé) pour chaque ligne du DQE.
  * @param {Array} lignesDQE - lignes issues de buildDQE() : { n, des, u, q, pu, montant, code }
- * @param {Object} prixMap  - map {code: prix unitaire de base saisi (avant K)}
- * @param {number} K        - coefficient de majoration (aléas + bénéfice + frais généraux)
+ * @param {Object} prixMap  - map {code: prix unitaire de référence saisi (TTC ou HT selon statut)}
  */
-export function buildSousDetail(lignesDQE = [], prixMap = {}, K = 1.3) {
+export function buildSousDetail(lignesDQE = [], prixMap = {}) {
   return lignesDQE.map((l) => {
-    const pub = prixMap[l.code] ?? 0 // prix unitaire de base (déboursé sec), avant K
+    const pub = prixMap[l.code] ?? 0 // prix RPR (TTC si taxable, HT si exonéré)
     const rep = REPARTITIONS[l.code] || DEFAULT_REPARTITION
     const total = rep.mat + rep.mo + rep.mat2
 
@@ -81,9 +80,7 @@ export function buildSousDetail(lignesDQE = [], prixMap = {}, K = 1.3) {
     const partMo   = Math.round((pub * rep.mo)   / total)
     const partMat2 = Math.max(0, pub - partMat - partMo) // ajustement pour somme exacte
 
-    const deboursesSec = pub
-    const majoration = Math.round(pub * (K - 1)) // aléas, frais généraux, bénéfice
-    const puVente = Math.round(pub * K)
+    const deboursesSec = pub // prix de référence ; K ne s’applique qu’au total HT du DQE
 
     return {
       n: l.n,
@@ -96,11 +93,8 @@ export function buildSousDetail(lignesDQE = [], prixMap = {}, K = 1.3) {
         { lib: COMPOSANTES.mat2, montant: partMat2 },
       ],
       deboursesSec,
-      coeffK: K,
-      majoration,
-      puVente,
       q: l.q,
-      montantTotal: Math.round((l.q || 0) * puVente),
+      montantTotal: Math.round((l.q || 0) * deboursesSec),
     }
   })
 }

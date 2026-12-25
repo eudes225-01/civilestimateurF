@@ -6,6 +6,7 @@ import React, { useMemo, useState } from 'react'
 import { AlertTriangle, AlertOctagon, Info, ChevronDown, ListTree, Download } from 'lucide-react'
 import { Card, SectionTitle, Badge, Button } from '../ui/index.jsx'
 import { montantsIncomplets } from '../../lib/metre.js'
+import { depassementsBornes } from '../../lib/bornes.js'
 import { construireDQE, dqeEnCsv, dqeEnXlsx, libellePerimetre } from '../../lib/calcul.js'
 import ModeChiffrage from '../dqe/ModeChiffrage.jsx'
 import MateriauxPanel from '../dqe/MateriauxPanel.jsx'
@@ -27,10 +28,13 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
   const [ouverts, setOuverts] = useState({})
   const [vue, setVue] = useState('dqe')
   const prixMap = useMemo(() => Object.fromEntries(prix.map((p) => [p.code, p.pu])), [prix])
-  const dqe = useMemo(() => construireDQE(totaux, prixMap, params, couverture), [totaux, prixMap, params, couverture])
+  const assujettiTVA = useMemo(() => Object.fromEntries(prix.map((p) => [p.code, p.assujettiTVA !== false])), [prix])
+  const dqe = useMemo(() => construireDQE(totaux, prixMap, params, couverture, assujettiTVA), [totaux, prixMap, params, couverture, assujettiTVA])
   const montants = useMemo(() => montantsIncomplets(dqe, couverture), [dqe, couverture])
   const surEstimes = useMemo(() => lignesSurPrixEstimes(dqe.lignes, prix), [dqe.lignes, prix])
-  const sousDetail = useMemo(() => buildSousDetail(dqe.lignes, prixMap, params.K || 1.3), [dqe.lignes, prixMap, params.K])
+  const sousDetail = useMemo(() => buildSousDetail(dqe.lignes, prixMap), [dqe.lignes, prixMap])
+
+  const depassements = depassementsBornes(dqe.lignes, dqe.K)
 
   if (!dqe.lignes || dqe.lignes.length === 0) {
     return (
@@ -140,6 +144,16 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
           <b>Montant INDICATIF — le total n'est pas présenté comme complet :</b> {dqe.raisonsIncomplet.join(' · ')}.
         </div>
       )}
+      {depassements.length > 0 && (
+        <div role="alert" className="rounded-xl2 border px-3.5 py-2.5 text-[12.5px] bg-soleil-soft border-soleil/30 text-soleil-deep">
+          <b>Avec K = {dqe.K}, {depassements.length} poste(s) dépassent la borne supérieure du RPR :</b>
+          <ul className="mt-1 list-disc pl-4">
+            {depassements.map((d) => (
+              <li key={d.n}>{d.n} {d.des.split(' — ')[0]} : {fmtCFA(d.puK)} / {d.u}, borne {fmtCFA(d.bs)} (RPR {d.version})</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <Card className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <SectionTitle className="mb-0">Devis Quantitatif Estimatif</SectionTitle>
@@ -162,8 +176,8 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
                 <th className="text-left py-2 pr-3 font-semibold">Désignation</th>
                 <th className="text-center py-2 pr-3 font-semibold">U</th>
                 <th className="text-right py-2 pr-3 font-semibold">Qté</th>
-                <th className="text-right py-2 pr-3 font-semibold">PU (FCFA)</th>
-                <th className="text-right py-2 font-semibold">Montant HT</th>
+                <th className="text-right py-2 pr-3 font-semibold">PU RPR (TTC/HT)</th>
+                <th className="text-right py-2 font-semibold">Montant TTC</th>
               </tr>
             </thead>
             <tbody>
@@ -190,7 +204,7 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
                       </td>
                       <td className="py-2 pr-3 text-center text-muted">{l.u}</td>
                       <td className="py-2 pr-3 text-right">{fmtNum(l.q, 2)}</td>
-                      <td className="py-2 pr-3 text-right">{fmtNum(l.pu, 0)}</td>
+                      <td className="py-2 pr-3 text-right">{fmtNum(l.pu, 0)} <span className="text-[10px] text-muted">{l.assujettiTVA ? 'TTC' : 'HT'}</span></td>
                       <td className="py-2 text-right font-semibold">{fmtNum(l.montant, 0)}</td>
                     </tr>
                     {aDetail && ouvert && (
@@ -232,20 +246,20 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
         <div className="mt-5 border-t border-line pt-4">
           <div className="grid sm:grid-cols-3 gap-3">
             <div className="bg-indigo-soft rounded-[12px] px-4 py-3 text-center">
-              <p className="text-[11.5px] text-indigo uppercase tracking-wide font-semibold">{dqe.libelleTotal || 'Total HT'}</p>
-              <p className="font-bold text-[16px] mt-1 font-mono tabular-nums text-indigo-deep">{fmtCFA(dqe.ht)}</p>
+              <p className="text-[11.5px] text-indigo uppercase tracking-wide font-semibold">{dqe.libelleTotal || 'Coût des travaux TTC'}</p>
+              <p className="font-bold text-[16px] mt-1 font-mono tabular-nums text-indigo-deep">{fmtCFA(dqe.coutTTC)}</p>
             </div>
             <div className="bg-soleil-soft rounded-[12px] px-4 py-3 text-center">
-              <p className="text-[11.5px] text-soleil-deep uppercase tracking-wide font-semibold">TVA 18 %</p>
-              <p className="font-bold text-[16px] mt-1 font-mono tabular-nums text-soleil-deep">{fmtCFA(dqe.tva)}</p>
+              <p className="text-[11.5px] text-soleil-deep uppercase tracking-wide font-semibold">Frais généraux, aléas, bénéfice</p>
+              <p className="font-bold text-[16px] mt-1 font-mono tabular-nums text-soleil-deep">{fmtCFA(dqe.marge)}</p>
             </div>
             <div className="rounded-[12px] px-4 py-3 text-center text-white bg-gradient-to-br from-indigo to-laterite shadow-glow">
-              <p className="text-[11.5px] opacity-80 uppercase tracking-wide">Total TTC — {libellePerimetre(dqe)}</p>
+              <p className="text-[11.5px] opacity-80 uppercase tracking-wide">Prix de vente TTC — {libellePerimetre(dqe)}</p>
               <p className="font-bold text-[18px] mt-1 font-mono tabular-nums">{fmtCFA(dqe.ttc)}</p>
             </div>
           </div>
           <p className="text-[12px] text-muted mt-3">
-            Prix unitaires majorés par K = {params.K} (aléas + frais généraux + bénéfice). Base {prixInfo?.version || dqe.baseDePrix?.version || 'RPR'}{(prixInfo?.date || dqe.baseDePrix?.date) ? ` (${prixInfo?.date || dqe.baseDePrix?.date})` : ''}.
+            Prix RPR TTC pour les postes soumis à TVA, HT pour les postes exonérés. K = {params.K} appliqué au total HT ; TVA 18 % ajoutée uniquement aux postes taxables. Total HT {fmtCFA(dqe.ht)} et TVA {fmtCFA(dqe.tva)}. Base {prixInfo?.version || dqe.baseDePrix?.version || 'RPR'}{(prixInfo?.date || dqe.baseDePrix?.date) ? ` (${prixInfo?.date || dqe.baseDePrix?.date})` : ''}.
             <b> Périmètre du total : {libellePerimetre(dqe)}. Les autres lots ne sont pas compris.</b> Estimation indicative : ne remplace pas
             un métré d'exécution ni les prix réels du marché.
           </p>
@@ -256,10 +270,10 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
       <Card className="p-5" accent="indigo">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
           <SectionTitle accent="indigo" className="mb-0">Sous-détail des prix unitaires</SectionTitle>
-          <Badge variant="ind">Déboursé sec × K = {params.K}</Badge>
+          <Badge variant="ind">Prix de référence TTC/HT, hors bénéfice</Badge>
         </div>
         <p className="text-[13px] text-muted mb-4">
-          Décomposition des prix avant application du coefficient de majoration K. La forme de dallage possède une ligne de prix estimé distincte, initialisée avec le tarif du B.P. et modifiable indépendamment.
+          Les prix de référence suivent le statut TVA de chaque poste. Le coefficient K s’applique au total HT ; la TVA ne porte que sur les postes taxables. La forme de dallage possède une ligne de prix estimé distincte, initialisée avec le tarif du B.P. et modifiable indépendamment.
         </p>
 
         <div className="grid gap-4">
@@ -270,7 +284,7 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
                   <span className="font-mono text-muted text-[11px] mr-1.5">{sd.n}</span>
                   {sd.des} <span className="text-muted font-normal">({sd.u})</span>
                 </span>
-                <Badge variant="lat">PU vente : {fmtCFA(sd.puVente)} / {sd.u}</Badge>
+          <Badge variant="lat">PU de référence : {fmtCFA(sd.deboursesSec)} / {sd.u}</Badge>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-[12.5px] min-w-[480px]">
@@ -278,7 +292,7 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
                     <tr className="text-muted text-[11px] uppercase tracking-wide">
                       <th className="text-left py-2 pl-4 pr-2 font-semibold">Composante</th>
                       <th className="text-right py-2 pr-2 font-semibold">Montant (FCFA)</th>
-                      <th className="text-right py-2 pr-4 font-semibold">% du déboursé sec</th>
+                      <th className="text-right py-2 pr-4 font-semibold">% du prix</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -292,19 +306,9 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
                       </tr>
                     ))}
                     <tr className="border-t border-line bg-muted-bg/60 font-semibold">
-                      <td className="py-1.5 pl-4 pr-2">Déboursé sec</td>
+                      <td className="py-1.5 pl-4 pr-2">Prix unitaire de référence</td>
                       <td className="py-1.5 pr-2 text-right font-mono tabular-nums">{fmtNum(sd.deboursesSec, 0)}</td>
                       <td className="py-1.5 pr-4 text-right text-muted">100 %</td>
-                    </tr>
-                    <tr className="border-t border-line/60">
-                      <td className="py-1.5 pl-4 pr-2 text-muted">Majoration (K = {sd.coeffK})</td>
-                      <td className="py-1.5 pr-2 text-right font-mono tabular-nums text-muted">+ {fmtNum(sd.majoration, 0)}</td>
-                      <td className="py-1.5 pr-4 text-right text-muted">—</td>
-                    </tr>
-                    <tr className="border-t border-line bg-soleil-soft font-semibold">
-                      <td className="py-1.5 pl-4 pr-2 text-soleil-deep">Prix de vente unitaire</td>
-                      <td className="py-1.5 pr-2 text-right font-mono tabular-nums text-soleil-deep">{fmtNum(sd.puVente, 0)}</td>
-                      <td className="py-1.5 pr-4 text-right text-muted">—</td>
                     </tr>
                   </tbody>
                 </table>

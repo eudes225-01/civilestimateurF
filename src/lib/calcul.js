@@ -5,11 +5,12 @@
 import { creerXlsx } from './xlsx.js'
 import { buildDQE } from './metre.js'
 
-export function construireDQE(totaux, prixMap, params = {}, couverture) {
+export function construireDQE(totaux, prixMap, params = {}, couverture, assujettiTVA = {}) {
   const K = params.K === '' || params.K === null || params.K === undefined ? 1.3 : params.K
   return buildDQE(totaux, prixMap, K, {
     modeChiffrage: params.modeChiffrage,
     couverture,
+    assujettiTVA,
     autoriserKHorsBornes: !!params.autoriserKHorsBornes,
   })
 }
@@ -34,12 +35,12 @@ export function materiauxEnCsv(materiaux) {
 export function dqeEnCsv(dqe) {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
   const nb = (v) => String(v ?? '').replace('.', ',')
-  const lignes = [['N°', 'Désignation', 'Unité', 'Quantité', 'PU (FCFA)', 'Montant HT (FCFA)', 'Remarque'].map(esc).join(';')]
+  const lignes = [['N°', 'Désignation', 'Unité', 'Quantité', 'PU RPR (TTC/HT)', 'Montant calculé TTC (FCFA)', 'Remarque'].map(esc).join(';')]
   ;(dqe?.lignes || []).forEach((l) => lignes.push([
-    esc(l.n), esc(l.des), esc(l.u), nb(l.q), nb(l.pu), nb(l.montant), esc(l.pu <= 0 ? 'sans prix' : l.estime ? 'prix estimé' : ''),
+    esc(l.n), esc(l.des), esc(l.u), nb(l.q), `${nb(l.pu)} ${l.assujettiTVA !== false ? 'TTC' : 'HT'}`, nb(l.montant), esc(l.pu <= 0 ? 'sans prix' : l.estime ? 'prix estimé' : l.assujettiTVA !== false ? 'TVA 18 %' : 'exonéré de TVA'),
   ].join(';')))
   const total = (lib, v) => ['', esc(lib), '', '', '', nb(v), ''].join(';')
-  lignes.push('', total(dqe?.libelleTotal || 'Total HT', dqe?.ht), total('TVA 18 %', dqe?.tva), total('Total TTC', dqe?.ttc))
+  lignes.push('', total(dqe?.libelleTotal || 'Coût des travaux TTC', dqe?.coutTTC), total(`Frais généraux, aléas et bénéfice (K = ${String(dqe?.K ?? '').replace('.', ',')})`, dqe?.marge), total('Prix de vente TTC', dqe?.ttc), total('dont HT', dqe?.ht), total('dont TVA 18 %', dqe?.tva))
   const reserves = [...(dqe?.raisonsIncomplet || []), ...(dqe?.alertes || []).filter((a) => a.niveau === 'bloquante').map((a) => a.msg)]
   if (dqe?.perimetre) lignes.push('', [esc('Périmètre'), esc(dqe.perimetre)].join(';'))
   reserves.forEach((r) => lignes.push([esc('Réserve'), esc(r)].join(';')))
@@ -57,10 +58,10 @@ export function libellePerimetre(dqe) {
 
 /** DQE en classeur Excel (.xlsx), avec des quantités et montants numériques. */
 export function dqeEnXlsx(dqe) {
-  const lignes = [['N°', 'Désignation', 'Unité', 'Quantité', 'PU (FCFA)', 'Montant HT (FCFA)', 'Remarque']]
-  ;(dqe?.lignes || []).forEach((l) => lignes.push([String(l.n), l.des, l.u, Number(l.q), Number(l.pu), Number(l.montant), l.pu <= 0 ? 'sans prix' : l.estime ? 'prix estimé' : '']))
+  const lignes = [['N°', 'Désignation', 'Unité', 'Quantité', 'PU RPR (TTC/HT)', 'Montant calculé TTC (FCFA)', 'Remarque']]
+  ;(dqe?.lignes || []).forEach((l) => lignes.push([String(l.n), l.des, l.u, Number(l.q), `${l.pu} ${l.assujettiTVA !== false ? 'TTC' : 'HT'}`, Number(l.montant), l.pu <= 0 ? 'sans prix' : l.estime ? 'prix estimé' : l.assujettiTVA !== false ? 'TVA 18 %' : 'exonéré de TVA']))
   const total = (lib, v) => ['', lib, '', '', '', Number(v)]
-  lignes.push([], total(dqe?.libelleTotal || 'Total HT', dqe?.ht), total('TVA 18 %', dqe?.tva), total('Total TTC', dqe?.ttc))
+  lignes.push([], total(dqe?.libelleTotal || 'Coût des travaux TTC', dqe?.coutTTC), total(`Frais généraux, aléas et bénéfice (K = ${String(dqe?.K ?? '').replace('.', ',')})`, dqe?.marge), total('Prix de vente TTC', dqe?.ttc), total('dont HT', dqe?.ht), total('dont TVA 18 %', dqe?.tva))
   const reserves = [...(dqe?.raisonsIncomplet || []), ...(dqe?.alertes || []).filter((a) => a.niveau === 'bloquante').map((a) => a.msg)]
   if (dqe?.perimetre) lignes.push([], ['Périmètre', dqe.perimetre])
   reserves.forEach((r) => lignes.push(['Réserve', r]))

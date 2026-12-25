@@ -31,8 +31,10 @@ export const supprimerProjet = async (id) => { ok(await supabase.from('projets')
 /** Instantané sérialisable de l'état de l'application. */
 export function instantane({ proj, params, levels, prix, depots, conserves }) {
   const prixModifies = {}
+  const assujettiTVAModifies = {}
   prix.forEach((p) => { if (p.pu !== (p.sac ?? p.bi)) prixModifies[p.code] = p.pu })
+  prix.forEach((p) => { if (p.assujettiTVA !== p.assujettiTVADefaut) assujettiTVAModifies[p.code] = p.assujettiTVA })
   const plans = { ...(conserves || {}) }
   Object.entries(depots || {}).forEach(([k, l]) => { if (l?.length) plans[k] = l.map((f) => f.name) })
-  return { v: 1, proj, params, levels, prixModifies, plans }
+  return { v: 1, proj, params, levels, prixModifies, assujettiTVAModifies, plans }
 }
