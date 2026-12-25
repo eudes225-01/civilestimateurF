@@ -1,16 +1,12 @@
 // src/App.jsx
-import React, { useState, useMemo, useEffect, useRef } from 'react'
+import React, { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react'
 import { FileText, Layers, Table, Ruler, FileDown, Home, ArrowRight, ArrowLeft } from 'lucide-react'
 import { Onboarding, Footer } from './components/Shell.jsx'
 import { LogoMark, LogoWord } from './components/Logo.jsx'
 import TabTransition from './components/TabTransition.jsx'
 import TabProjet from './components/tabs/TabProjet.jsx'
-import TabNiveaux from './components/tabs/TabNiveaux.jsx'
-import TabPrix from './components/tabs/TabPrix.jsx'
-import TabDQE from './components/tabs/TabDQE.jsx'
 import { minimumLecture } from './lib/acces.js'
 import { TRANSITION_MS } from './lib/transition.js'
-import TabExport from './components/tabs/TabExport.jsx'
 import { PRIX, PRIX_VERSION, PRIX_DATE } from './lib/metre.js'
 import { api } from './lib/api.js'
 import { useAuth } from './lib/auth.jsx'
@@ -21,6 +17,22 @@ import CreditsModal from './components/CreditsModal.jsx'
 import { APP_GRATUITE } from './config/mode.js'
 import { sauverProjet, chargerProjet, instantane, renommerProjet as renommerEnBase } from './lib/projets.js'
 import { metrerProjet, PARAMS_DEFAUT, RATIOS_ACIER_DEFAUT, FONDATION_DEFAUT } from './lib/metre.js'
+
+// Écrans chargés à la demande : le premier chargement reste léger.
+const TabNiveaux = lazy(() => import('./components/tabs/TabNiveaux.jsx'))
+const TabPrix = lazy(() => import('./components/tabs/TabPrix.jsx'))
+const TabDQE = lazy(() => import('./components/tabs/TabDQE.jsx'))
+const TabExport = lazy(() => import('./components/tabs/TabExport.jsx'))
+
+// Si un écran ne se charge pas (réseau coupé, nouvelle version en ligne), on l'explique au lieu d'une page blanche.
+class ErreurEcran extends React.Component {
+  state = { erreur: false }
+  static getDerivedStateFromError() { return { erreur: true } }
+  render() {
+    if (!this.state.erreur) return this.props.children
+    return <p role="alert" className="py-8 text-center text-[13px]">Impossible d’afficher cet écran. Enregistrez votre projet si possible, puis rechargez la page.</p>
+  }
+}
 
 const TABS = [
   { k: 'projet',  lab: 'Projet & plan',     Ic: FileText, col: 'indigo'   },
@@ -255,11 +267,15 @@ export default function App() {
         </div>
 
         <div key={tab} className="py-5 animate-fade-up">
+          <ErreurEcran>
+          <Suspense fallback={<p className="py-8 text-center text-[13px] text-muted">Chargement…</p>}>
           {tab === 'projet'  && <TabProjet  proj={proj} setProj={setProj} setLevels={setLevels} setParams={setParams} couverture={couverture} depots={depots} setDepots={setDepots} peutLire={credits.acces} onCredits={() => setCreditsOuvert(true)} solde={credits.statut === 'local' ? null : credits.solde} minimum={minimumLecture(credits.etat)} admin={credits.statut === 'admin'} />}
           {tab === 'niveaux' && <TabNiveaux levels={levels} setLevels={setLevels} params={params} setParams={setParams} peutLire={credits.acces} onCredits={() => setCreditsOuvert(true)} />}
           {tab === 'prix'    && <TabPrix    prix={prix} setPrix={setPrix} prixInfo={prixInfo} params={params} setParams={setParams} />}
           {tab === 'dqe'     && <TabDQE     totaux={totaux} prix={prix} params={params} setParams={setParams} alertes={alertes} couverture={couverture} prixInfo={prixInfo} materiaux={materiaux} />}
           {tab === 'export'  && <TabExport  proj={proj} totaux={totaux} prix={prix} params={params} setParams={setParams} alertes={alertes} couverture={couverture} prixInfo={prixInfo} />}
+          </Suspense>
+          </ErreurEcran>
         </div>
 
         {/* ── Navigation Précédent / Suivant ── */}

@@ -53,7 +53,7 @@ export default function TabPrix({ prix, setPrix, prixInfo, params, setParams }) 
             id="coeff-k"
             type="number"
             min="1"
-            max="3"
+            max="2"
             step="0.01"
             value={params?.K ?? ''}
             onChange={(e) => setParams({ ...params, K: e.target.value === '' ? '' : parseFloat(e.target.value) })}

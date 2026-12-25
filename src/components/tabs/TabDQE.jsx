@@ -144,6 +144,9 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
           <b>Montant INDICATIF — le total n'est pas présenté comme complet :</b> {dqe.raisonsIncomplet.join(' · ')}.
         </div>
       )}
+      <div className="rounded-xl2 border px-3.5 py-2.5 text-[12.5px] bg-soleil-soft border-soleil/30 text-soleil-deep">
+        <b>Fondations et aciers : estimation indicative, à valider par un ingénieur.</b>
+      </div>
       {depassements.length > 0 && (
         <div role="alert" className="rounded-xl2 border px-3.5 py-2.5 text-[12.5px] bg-soleil-soft border-soleil/30 text-soleil-deep">
           <b>Avec K = {dqe.K}, {depassements.length} poste(s) dépassent la borne supérieure du RPR :</b>

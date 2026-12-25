@@ -604,13 +604,13 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
                 <p className="text-[12px] text-muted font-semibold uppercase tracking-wide mb-2">Pièces (mode simple & surface du niveau)</p>
                 <div className="grid gap-2">
                   {(lv.pieces || []).map((pc, pi) => (
-                    <div key={pi} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2 items-end text-[13px]">
+                    <div key={pi} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2 items-end text-[13px]">
                       <div className="col-span-2 sm:col-span-1 lg:col-span-2">
                         <Label>Nom de la pièce</Label>
                         <Input value={pc.nom} placeholder="Ex. : Séjour, Chambre 1…"
                           onChange={(e) => { const n = [...lv.pieces]; n[pi] = { ...pc, nom: e.target.value }; upList(li, 'pieces', n) }} />
                       </div>
-                      {[['L', 'Long. (m)'], ['l', 'Larg. (m)'], ['H', 'Haut. (m)'], ['portes', 'Portes'], ['fenetres', 'Fenêtres']].map(([k, lab]) => (
+                      {[['L', 'Long. (m)'], ['l', 'Larg. (m)'], ['H', 'Haut. (m)'], ['portes', 'Portes'], ['fenetres', 'Fenêtres'], ['commun', 'Mur commun (m)']].map(([k, lab]) => (
                         <div key={k}>
                           <Label>{lab}</Label>
                           <NumIn value={pc[k]} onChange={(v) => { const n = [...lv.pieces]; n[pi] = { ...pc, [k]: v }; upList(li, 'pieces', n) }} />
@@ -620,6 +620,11 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
                     </div>
                   ))}
                 </div>
+                {!(lv.murs || []).length && (lv.pieces || []).length > 0 && (
+                  <p className="text-[12px] text-muted mt-1.5">
+                    « Mur commun » : longueur de mur partagée avec d’autres pièces (0 si aucune). Laissé vide, l’enduit extérieur de la pièce n’est pas compté.
+                  </p>
+                )}
                 <Button variant="ghost" size="sm" onClick={() => upList(li, 'pieces', [...(lv.pieces || []), { ...DEF_PIECE }])} className="mt-1.5">
                   <Plus size={13} /> Ajouter une pièce
                 </Button>

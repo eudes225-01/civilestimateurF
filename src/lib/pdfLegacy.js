@@ -235,6 +235,8 @@ export async function exportPdfLegacy({ proj, totaux, brand, opts, dqe, materiau
   y = 30
   doc.setFontSize(10.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(26, 26, 26)
   doc.text('Devis Quantitatif Estimatif', M, y); y += 5
+  doc.setFontSize(8.5); doc.setFont('helvetica', 'italic')
+  doc.text('Fondations et aciers : estimation indicative, à valider par un ingénieur.', M, y); y += 4
   const chapitres = regrouperParChapitre(dqe.lignes)
   autoTable(doc, {
     startY: y,
