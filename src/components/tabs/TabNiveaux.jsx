@@ -8,7 +8,7 @@
 //  · ratios d'acier par élément                                      (A5)
 //  · alertes de cohérence affichées en tête                          (A7)
 import React, { useMemo, useState } from 'react'
-import { Plus, Trash2, AlertTriangle, AlertOctagon, Info, ChevronDown } from 'lucide-react'
+import { Plus, Trash2, ChevronDown } from 'lucide-react'
 import { Card, Input, Label, Button, Select, SectionTitle, Separator, Badge } from '../ui/index.jsx'
 import { fmtNum } from '../../lib/format.js'
 import {
@@ -16,6 +16,7 @@ import {
   SYSTEMES_CONSTRUCTIFS, SYSTEMES_FONDATION, RATIOS_ACIER_DEFAUT, FONDATION_DEFAUT,
 } from '../../lib/metre.js'
 import LevelPlan from '../LevelPlan.jsx'
+import AlertesMetre from '../AlertesMetre.jsx'
 
 const DEF_PIECE = { nom: '', L: '', l: '', H: '', portes: '', fenetres: '' }
 const DEF_MUR = { nom: '', type: 'agglo15', categorie: '', nb: 1, L: '', H: '', position: 'interieur', portes: '', fenetres: '', jonctionsT: '', jonctionsX: '', poteaux: '' }
@@ -26,12 +27,6 @@ const DEF_CV = { nom: '', nb: 1, a: 0.15, b: 0.15, H: '' }
 const DEF_SEMELLE = { type: 'S1', nb: 1, L: '', l: '', h: 0.3, prof: '' }
 const DEF_PIGNON = { nom: '', nb: 1, L1: '', P1: '', L2: '', P2: '', type: 'agglo15' }
 const DEF_LIN = { nom: '', nb: 1, L: '', b: 0.2, h: 0.2, prof: '' }
-
-const ALERTE_STYLE = {
-  bloquante: { Icon: AlertOctagon, cls: 'bg-laterite-soft border-laterite/30 text-laterite-deep' },
-  attention: { Icon: AlertTriangle, cls: 'bg-soleil-soft border-soleil/30 text-soleil-deep' },
-  info:      { Icon: Info,          cls: 'bg-lagune-soft border-lagune/25 text-lagune-deep' },
-}
 
 function NumIn({ value, onChange, w = 'w-full', step = '0.01', ph }) {
   return (
@@ -114,25 +109,12 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
   }
 
   return (
-    <div className="grid gap-5">
-
-      {/* ══ ALERTES DE COHÉRENCE (A7) ══ */}
-      {alertes.length > 0 && (
-        <div className="grid gap-2">
-          {alertes.map((a, i) => {
-            const { Icon, cls } = ALERTE_STYLE[a.niveau] || ALERTE_STYLE.info
-            return (
-              <div key={i} className={`rounded-xl2 border px-3.5 py-2.5 flex gap-2.5 text-[13px] ${cls}`}>
-                <Icon size={16} className="shrink-0 mt-0.5" />
-                <span><b className="uppercase text-[10.5px] tracking-wide mr-1.5">{a.niveau}</b>{a.msg}</span>
-              </div>
-            )
-          })}
-        </div>
-      )}
+    <div className={`metre-layout grid gap-5 ${alertes.length ? 'avec-alertes' : ''}`}>
+      <AlertesMetre alertes={alertes} levels={levels} />
+      <div className="metre-layout-main grid min-w-0 gap-5">
 
       {/* ══ SYSTÈME CONSTRUCTIF + PARAMÈTRES ══ */}
-      <Card className="p-5">
+      <Card id="metre-systeme" tabIndex={-1} className="scroll-mt-24 p-5">
         <SectionTitle>Système constructif & paramètres</SectionTitle>
 
         <Label>Système constructif du bâtiment</Label>
@@ -257,6 +239,7 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
         )}
 
         {/* Toiture */}
+        <div id="metre-toiture" tabIndex={-1} className="scroll-mt-24">
         <Separator />
         <Label>Présence de toiture</Label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
@@ -292,10 +275,11 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
             )
           })}
         </div>
+        </div>
       </Card>
 
       {/* ══ FONDATIONS (A1) ══ */}
-      <Card className="p-5" accent="laterite">
+      <Card id="metre-fondations" tabIndex={-1} className="scroll-mt-24 p-5" accent="laterite">
         <SectionTitle accent="laterite">Fondations</SectionTitle>
         {(params.planFlags?.prescriptionsFondation || []).length > 0 && (
           <div className="mb-4 rounded-[10px] border border-soleil/30 bg-soleil-soft/40 px-3.5 py-2.5">
@@ -486,7 +470,7 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
       {levels.map((lv, li) => {
         const m = parNiveau[li] || {}
         return (
-          <Card key={li} className="overflow-hidden">
+          <Card key={li} id={`metre-niveau-${li}`} tabIndex={-1} className="scroll-mt-24 overflow-hidden">
             {/* En-tête niveau : nom, RDC, HSP, plancher (A3/A4) */}
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-end items-end gap-3 px-5 py-3 bg-muted-bg border-b border-line">
               <div className="col-span-2 min-w-0 sm:col-span-1 sm:min-w-[180px]">
@@ -768,6 +752,7 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
           </>
         )}
       </Card>
+      </div>
     </div>
   )
 }

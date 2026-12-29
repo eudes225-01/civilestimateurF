@@ -45,6 +45,21 @@
 }
 
 @layer components {
+  /* Le volet reste à droite si la largeur ET la hauteur laissent assez de place au métré. */
+  .metre-alertes-compact { display: flex; }
+  .metre-alertes-rail { display: none; }
+
+  @media (min-width: 1280px) and (min-height: 600px) {
+    .metre-layout.avec-alertes { grid-template-columns: minmax(0, 1fr) 320px; }
+    .metre-layout.avec-alertes > .metre-layout-main { grid-column: 1; grid-row: 1; }
+    .metre-alertes-aside { position: sticky; top: 6rem; grid-column: 2; grid-row: 1; }
+    .metre-alertes-compact { display: none; }
+    .metre-alertes-rail { display: block; }
+  }
+
+  /* Le contenu du volet défile indépendamment du formulaire sous-jacent. */
+  body:has(.metre-alertes-dialog[open]) { overflow: hidden; }
+
   .eyebrow {
     @apply text-[11px] font-bold tracking-[0.22em] uppercase;
   }
