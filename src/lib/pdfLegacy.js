@@ -252,7 +252,7 @@ export async function exportPdfLegacy({ proj, totaux, brand, opts, dqe, materiau
     foot: [
       ['', '', '', '', 'Coût travaux TTC', pdfNum(dqe.coutTTC, 0)],
       ['', '', '', '', `Frais, aléas, bénéfice (K = ${pdfNum(dqe.K, 2)})`, pdfNum(dqe.marge, 0)],
-      ['', '', '', '', 'Prix de vente TTC', pdfNum(dqe.ttc, 0)],
+      ['', '', '', '', dqe.statut === 'indicatif' ? 'Prix de vente TTC (montant indicatif)' : 'Prix de vente TTC', pdfNum(dqe.ttc, 0)],
       ['', '', '', '', 'dont HT', pdfNum(dqe.ht, 0)],
       ['', '', '', '', 'dont TVA 18 %', pdfNum(dqe.tva, 0)],
     ],

@@ -127,7 +127,7 @@ const OPT = {
 }
 
 const C = {
-  murs: [{ k: 'nom', lab: 'Désignation', text: true, w: 'w-[150px]' }, { k: 'type', lab: 'Type', options: OPT.mur, w: 'w-[150px]' }, { k: 'L', lab: 'L (m)', req: true }, { k: 'H', lab: 'H (m)', w: 'w-[58px]' }, { k: 'position', lab: 'Position', options: OPT.pos, w: 'w-[100px]' }, { k: 'portes', lab: 'Portes', w: 'w-[50px]' }, { k: 'fenetres', lab: 'Fen.', w: 'w-[50px]' }],
+  murs: [{ k: 'nom', lab: 'Désignation', text: true, w: 'w-[150px]' }, { k: 'type', lab: 'Type', options: OPT.mur, w: 'w-[150px]' }, { k: 'L', lab: 'L (m)', req: true }, { k: 'H', lab: 'H (m)', w: 'w-[58px]' }, { k: 'position', lab: 'Position', options: OPT.pos, w: 'w-[100px]' }, { k: 'portes', lab: 'Portes', w: 'w-[50px]' }, { k: 'fenetres', lab: 'Fen.', w: 'w-[50px]' }, { k: 'pL', lab: 'Porte l (m)', w: 'w-[58px]' }, { k: 'pH', lab: 'Porte h (m)', w: 'w-[58px]' }, { k: 'fL', lab: 'Fen. l (m)', w: 'w-[58px]' }, { k: 'fH', lab: 'Fen. h (m)', w: 'w-[58px]' }],
   pieces: [{ k: 'nom', lab: 'Pièce', text: true, w: 'w-[150px]' }, { k: 'L', lab: 'L (m)', req: true }, { k: 'l', lab: 'l (m)', req: true }],
   poteaux: [{ k: 'nom', lab: 'Repère', text: true, w: 'w-[70px]' }, { k: 'nb', lab: 'Nb', w: 'w-[50px]' }, { k: 'a', lab: 'a (m)', req: true }, { k: 'b', lab: 'b (m)', req: true }, { k: 'H', lab: 'H (m)', w: 'w-[58px]' }],
   poutres: [{ k: 'nom', lab: 'Repère', text: true, w: 'w-[90px]' }, { k: 'nb', lab: 'Nb', w: 'w-[50px]' }, { k: 'L', lab: 'L (m)', req: true }, { k: 'b', lab: 'b (m)', req: true }, { k: 'h', lab: 'h (m)', req: true }],

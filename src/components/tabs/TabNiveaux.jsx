@@ -23,9 +23,9 @@ const DEF_POTEAU = { nom: '', nb: 1, a: 0.3, b: 0.25, H: '' }
 const DEF_POUTRE = { nom: '', nb: 1, L: '', b: 0.25, h: 0.4 }
 const DEF_VOILE = { nom: '', nb: 1, L: '', ep: 0.2, H: '' }
 const DEF_CV = { nom: '', nb: 1, a: 0.15, b: 0.15, H: '' }
-const DEF_SEMELLE = { type: 'S1', nb: 1, L: '', l: '', h: 0.3, prof: 1.5 }
+const DEF_SEMELLE = { type: 'S1', nb: 1, L: '', l: '', h: 0.3, prof: '' }
 const DEF_PIGNON = { nom: '', nb: 1, L1: '', P1: '', L2: '', P2: '', type: 'agglo15' }
-const DEF_LIN = { nom: '', nb: 1, L: '', b: 0.2, h: 0.2, prof: 1.5 }
+const DEF_LIN = { nom: '', nb: 1, L: '', b: 0.2, h: 0.2, prof: '' }
 
 const ALERTE_STYLE = {
   bloquante: { Icon: AlertOctagon, cls: 'bg-laterite-soft border-laterite/30 text-laterite-deep' },
@@ -395,7 +395,7 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
         {fond.type === 'isolees' && (
           <div className="grid gap-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[13px]">
-              <div><Label>Prof. fouille défaut (m)</Label><NumIn value={fond.profFouille} onChange={(v) => setF('profFouille', v)} /></div>
+              <div><Label>Prof. fouille commune (m)</Label><NumIn value={fond.profFouilleSaisie || +fond.profFouille !== FONDATION_DEFAUT.profFouille ? fond.profFouille : ''} onChange={(v) => setParams({ ...params, fondation: { ...fond, profFouille: v, profFouilleSaisie: v !== '' } })} /></div>
               <div><Label>Ép. propreté (m)</Label><NumIn value={fond.epProprete} onChange={(v) => setF('epProprete', v)} /></div>
             </div>
 
@@ -579,6 +579,12 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
                       <NumIn value={mu.portes} onChange={(v) => { const n = [...lv.murs]; n[mi] = { ...mu, portes: v }; upList(li, 'murs', n) }} w="w-[52px]" step="1" />
                       <span className="text-[10.5px] text-muted">Fen.</span>
                       <NumIn value={mu.fenetres} onChange={(v) => { const n = [...lv.murs]; n[mi] = { ...mu, fenetres: v }; upList(li, 'murs', n) }} w="w-[52px]" step="1" />
+                      {[['pL', 'Porte l'], ['pH', 'Porte h'], ['fL', 'Fen. l'], ['fH', 'Fen. h']].map(([k, lab]) => (
+                        <React.Fragment key={k}>
+                          <span className="text-[10.5px] text-muted">{lab}</span>
+                          <NumIn value={mu[k]} onChange={(v) => { const n = [...lv.murs]; n[mi] = { ...mu, [k]: v }; upList(li, 'murs', n) }} w="w-[58px]" ph="std" />
+                        </React.Fragment>
+                      ))}
                       <span className="text-[10.5px] text-muted" title="Branches de murs arrivant en T sur ce mur (correction ½·e par jonction)">Jonc. T</span>
                       <NumIn value={mu.jonctionsT} onChange={(v) => { const n = [...lv.murs]; n[mi] = { ...mu, jonctionsT: v }; upList(li, 'murs', n) }} w="w-[48px]" step="1" />
                       <span className="text-[10.5px] text-muted" title="Croisements en X sur ce mur (correction e par jonction)">Jonc. X</span>

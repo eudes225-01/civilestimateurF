@@ -59,6 +59,7 @@ export function normMur(m) {
     L: n0(m.L), H: n0(m.H),
     position: ['exterieur', 'interieur', 'mitoyen'].includes(m.position) ? m.position : 'interieur',
     portes: n0(m.portes) || 0, fenetres: n0(m.fenetres) || 0,
+    ...Object.fromEntries(['pL', 'pH', 'fL', 'fH'].filter((k) => +m[k] > 0).map((k) => [k, +m[k]])),
     confiance: m.confiance || 'basse',
     _typeInconnu: m.type === 'inconnu',
   }
@@ -373,7 +374,7 @@ export function extractionToProject(ex) {
     }
     if (fd.radier && n0(fd.radier.ep) !== '') f.epRadier = +fd.radier.ep
     if (fd.proprete && n0(fd.proprete.ep) !== '') f.epProprete = +fd.proprete.ep
-    if (n0(fd.profondeurFouille) !== '' && +fd.profondeurFouille > 0) f.profFouille = +fd.profondeurFouille
+    if (n0(fd.profondeurFouille) !== '' && +fd.profondeurFouille > 0) { f.profFouille = +fd.profondeurFouille; f.profFouilleSaisie = true }
     // Ouvrages associés : activés seulement si le plan les montre (jamais par défaut)
     if (fd.banche && (n0(fd.banche.b) !== '' || n0(fd.banche.h) !== '')) f.banche = { actif: true, ...(n0(fd.banche.b) !== '' ? { b: +fd.banche.b } : {}), ...(n0(fd.banche.h) !== '' ? { h: +fd.banche.h } : {}) }
     if (fd.moellons && (n0(fd.moellons.b) !== '' || n0(fd.moellons.h) !== '')) f.moellons = { actif: true, ...(n0(fd.moellons.b) !== '' ? { b: +fd.moellons.b } : {}), ...(n0(fd.moellons.h) !== '' ? { h: +fd.moellons.h } : {}) }

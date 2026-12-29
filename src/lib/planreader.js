@@ -117,6 +117,8 @@ Les poteaux sont les sections pochées (noircies) : compte-les et relève leurs 
 HSP : null sauf si elle est ÉCRITE sur ce plan (elle se lit normalement sur la coupe).
 "surfPlancher" : UNIQUEMENT si une surface totale du niveau est écrite, sinon null.
 Compte les portes et fenêtres de chaque mur d'après leurs repères (P<n>, F<n>/B<n>).
+Dimensions des ouvertures, en mètres : pL × pH (portes), fL × fH (fenêtres), UNIQUEMENT si elles sont écrites (cote ou nomenclature).
+Sinon null. Si un mur porte des ouvertures de tailles différentes, mets null et signale-le dans \"incertitudes\" (ne fais pas de moyenne).
 
 Schéma de réponse :
 {
@@ -125,7 +127,7 @@ Schéma de réponse :
   "toitTerrasseDetecte": true|false,
   "pieces": [ { "nom": "string", "L": number|null, "l": number|null, "confiance": "haute"|"basse" } ],
   "murs":   [ { "nom": "string", "type": "brique10"|"agglo10"|"agglo15"|"agglo20"|"inconnu", "L": number|null, "H": number|null,
-                "position": "exterieur"|"interieur"|"mitoyen", "portes": number, "fenetres": number, "confiance": "haute"|"basse" } ],
+                "position": "exterieur"|"interieur"|"mitoyen", "portes": number, "fenetres": number, "pL": number|null, "pH": number|null, "fL": number|null, "fH": number|null, "confiance": "haute"|"basse" } ],
   "poteaux": [ { "nb": number, "a": number|null, "b": number|null, "H": number|null, "confiance": "haute"|"basse" } ]
 }`,
 
