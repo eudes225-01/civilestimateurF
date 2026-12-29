@@ -2,7 +2,8 @@
 import React, { useState, useRef } from 'react'
 import { FileDown, Loader, Image as ImageIcon, X, Palette, Plus, AlertOctagon } from 'lucide-react'
 import { Card, Button, SectionTitle, Label, Input, Badge } from '../ui/index.jsx'
-import { montantsIncomplets, exportAutorise } from '../../lib/metre.js'
+import { montantsIncomplets } from '../../lib/metre.js'
+import { verifierExport } from '../../lib/verifierExport.js'
 import { construireDQE, libellePerimetre } from '../../lib/calcul.js'
 import ValidationExceptions from '../ValidationExceptions.jsx'
 import { fmtCFA, fmtDate } from '../../lib/format.js'
@@ -26,7 +27,6 @@ const luminance = (hex) => {
     .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
-const NIVEAUX_BLOQUANTS = ['bloquante', 'erreur', 'error', 'critique']
 
 export default function TabExport({ proj, totaux, prix, params, setParams, alertes = [], couverture, prixInfo }) {
   const [loading, setLoading] = useState(false)
@@ -49,13 +49,7 @@ export default function TabExport({ proj, totaux, prix, params, setParams, alert
   // La trace de confirmation reste dans le projet : le PDF client n'en contient aucune.
   // Erreur ou donnée manquante : le PDF n'est pas généré et chaque cause est listée en rouge.
   // Aucune déclaration n'est imprimée dans le PDF lui-même.
-  const blocages = [
-    ...alertes.filter((a) => NIVEAUX_BLOQUANTS.includes(a.niveau)).map((a) => `Erreur : ${a.msg}`),
-    ...(couverture?.aConfirmer || []).filter((x) => x.etat === 'a_confirmer').map((x) => `Donnée à confirmer : ${x.sujet}`),
-    ...(dqe.alertes || []).filter((a) => NIVEAUX_BLOQUANTS.includes(a.niveau)).map((a) => `Erreur : ${a.msg}`),
-    ...(dqe.sansPrix || []).map((l) => `Prix manquant : poste ${l.n} — ${l.des}`),
-  ]
-  const autorise = exportAutorise(couverture) && blocages.length === 0
+  const { blocages, autorise } = verifierExport({ alertes, couverture, dqe })
   const couleurTropClaire = HEX.test(brand.color) && luminance(brand.color) > 0.3
   const choisirCouleur = (c) => { setHexSaisi(null); setBrand((b) => ({ ...b, color: c })) }
   const montants = montantsIncomplets(dqe, couverture)
