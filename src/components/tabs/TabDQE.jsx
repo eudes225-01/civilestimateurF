@@ -19,9 +19,9 @@ import { telecharger } from '../../lib/pdfServeur.js'
 import { lignesSurPrixEstimes } from '../../lib/prixEstimes.js'
 
 const ALERTE_STYLE = {
-  bloquante: { Icon: AlertOctagon, label: 'À corriger' },
-  attention: { Icon: AlertTriangle, label: 'À vérifier' },
-  info:      { Icon: Info,          label: 'Informations' },
+  bloquante: { Icon: AlertOctagon, label: 'À corriger', accent: 'text-laterite-deep', badge: 'bg-laterite-soft text-laterite-deep' },
+  attention: { Icon: AlertTriangle, label: 'À vérifier', accent: 'text-laterite-deep', badge: 'bg-laterite-soft text-laterite-deep' },
+  info:      { Icon: Info,          label: 'Informations', accent: 'text-jade-deep', badge: 'bg-jade-soft text-jade-deep' },
 }
 
 export default function TabDQE({ totaux, prix, params, setParams, alertes = [], couverture, prixInfo, materiaux }) {
@@ -85,15 +85,15 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
               <SectionTitle className="mb-0">Points à vérifier avant de transmettre</SectionTitle>
               <p className="mt-1 text-[12px] text-muted">Regroupés par priorité pour faciliter la vérification.</p>
             </div>
-            <span className="shrink-0 rounded-lg bg-muted-bg px-2.5 py-1.5 text-[11.5px] font-semibold text-muted">{alertes.length} point(s)</span>
+            <span className="shrink-0 rounded-lg bg-laterite-soft px-2.5 py-1.5 text-[11.5px] font-semibold text-laterite-deep">{alertes.length} point(s)</span>
           </div>
           <div className="grid gap-2">
-            {alertesParNiveau.map(({ niveau, Icon, label, items }) => (
+            {alertesParNiveau.map(({ niveau, Icon, label, accent, badge, items }) => (
               <details key={niveau} open={niveau !== 'info'} className="group rounded-xl border border-line bg-card open:shadow-soft">
                 <summary aria-label={`${label} · ${items.length} alerte(s)`} className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-xl px-3.5 py-2.5 marker:hidden [&::-webkit-details-marker]:hidden">
-                  <Icon size={16} className="shrink-0 text-muted" aria-hidden="true" />
-                  <span className="font-semibold text-[13px] text-ink">{label}</span>
-                  <span className="rounded-md bg-muted-bg px-2 py-0.5 text-[11px] font-semibold text-muted">{items.length}</span>
+                  <Icon size={16} className={`shrink-0 ${accent}`} aria-hidden="true" />
+                  <span className={`font-semibold text-[13px] ${accent}`}>{label}</span>
+                  <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${badge}`}>{items.length}</span>
                   <ChevronDown size={15} className="ml-auto shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
                 </summary>
                 <div className="border-t border-line px-3.5">
