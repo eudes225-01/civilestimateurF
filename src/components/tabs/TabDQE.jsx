@@ -19,9 +19,9 @@ import { telecharger } from '../../lib/pdfServeur.js'
 import { lignesSurPrixEstimes } from '../../lib/prixEstimes.js'
 
 const ALERTE_STYLE = {
-  bloquante: { Icon: AlertOctagon, cls: 'bg-laterite-soft border-laterite/30 text-laterite-deep' },
-  attention: { Icon: AlertTriangle, cls: 'bg-soleil-soft border-soleil/30 text-soleil-deep' },
-  info:      { Icon: Info,          cls: 'bg-lagune-soft border-lagune/25 text-lagune-deep' },
+  bloquante: { Icon: AlertOctagon, label: 'À corriger' },
+  attention: { Icon: AlertTriangle, label: 'À vérifier' },
+  info:      { Icon: Info,          label: 'Informations' },
 }
 
 export default function TabDQE({ totaux, prix, params, setParams, alertes = [], couverture, prixInfo, materiaux }) {
@@ -45,6 +45,11 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
   }
 
   const bloquantes = [...alertes, ...(dqe.alertes || [])].filter((a) => a.niveau === 'bloquante')
+  const alertesParNiveau = ['bloquante', 'attention', 'info'].map((niveau) => ({
+    niveau,
+    ...ALERTE_STYLE[niveau],
+    items: alertes.filter((a) => (ALERTE_STYLE[a.niveau] ? a.niveau : 'info') === niveau),
+  })).filter((g) => g.items.length > 0)
   const nbSignal = alertes.length + (dqe.sansPrix?.length || 0) + (dqe.estimes?.length || 0) + (dqe.alertes?.length || 0)
   const VUES = [
     ['dqe', 'DQE financier'], ['metre', 'Métré détaillé'], ['materiaux', 'Quantités de matériaux'],
@@ -74,24 +79,33 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
 
       {/* ── Points à vérifier (A7) ── */}
       {alertes.length > 0 && (
-        <Card className="p-5" accent="soleil">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <SectionTitle accent="soleil" className="mb-0">Points à vérifier avant de transmettre</SectionTitle>
-            <Badge variant="lat">{alertes.length} alerte(s)</Badge>
+        <Card className="p-5">
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <SectionTitle className="mb-0">Points à vérifier avant de transmettre</SectionTitle>
+              <p className="mt-1 text-[12px] text-muted">Regroupés par priorité pour faciliter la vérification.</p>
+            </div>
+            <span className="shrink-0 rounded-lg bg-muted-bg px-2.5 py-1.5 text-[11.5px] font-semibold text-muted">{alertes.length} point(s)</span>
           </div>
           <div className="grid gap-2">
-            {alertes.map((a, i) => {
-              const { Icon, cls } = ALERTE_STYLE[a.niveau] || ALERTE_STYLE.info
-              return (
-                <div key={i} className={`rounded-xl2 border px-3.5 py-2.5 flex gap-2.5 text-[13px] ${cls}`}>
-                  <Icon size={16} className="shrink-0 mt-0.5" />
-                  <span><b className="uppercase text-[10.5px] tracking-wide mr-1.5">{a.niveau}</b>{a.msg}</span>
+            {alertesParNiveau.map(({ niveau, Icon, label, items }) => (
+              <details key={niveau} open={niveau !== 'info'} className="group rounded-xl border border-line bg-card open:shadow-soft">
+                <summary aria-label={`${label} · ${items.length} alerte(s)`} className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-xl px-3.5 py-2.5 marker:hidden [&::-webkit-details-marker]:hidden">
+                  <Icon size={16} className="shrink-0 text-muted" aria-hidden="true" />
+                  <span className="font-semibold text-[13px] text-ink">{label}</span>
+                  <span className="rounded-md bg-muted-bg px-2 py-0.5 text-[11px] font-semibold text-muted">{items.length}</span>
+                  <ChevronDown size={15} className="ml-auto shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="border-t border-line px-3.5">
+                  {items.map((a, i) => (
+                    <p key={i} className="border-b border-line/70 py-3 text-[13px] leading-relaxed text-ink last:border-b-0">{a.msg}</p>
+                  ))}
                 </div>
-              )
-            })}
+              </details>
+            ))}
           </div>
           {bloquantes.length > 0 && (
-            <p className="text-[12.5px] text-laterite-deep font-semibold mt-3">
+            <p className="mt-3 text-[12.5px] font-semibold text-ink">
               {bloquantes.length} alerte(s) bloquante(s) : corrigez-les dans « Niveaux & métré » avant d'exporter le devis.
             </p>
           )}
@@ -100,8 +114,8 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
 
       {/* ── Postes métrés mais sans prix : le total est incomplet ── */}
       {dqe.sansPrix?.length > 0 && (
-        <div className="rounded-xl2 border px-3.5 py-3 flex gap-2.5 text-[13px] bg-laterite-soft border-laterite/30 text-laterite-deep">
-          <AlertOctagon size={16} className="shrink-0 mt-0.5" />
+        <div className="flex gap-2.5 rounded-xl2 border border-line bg-card px-3.5 py-3 text-[13px] text-ink">
+          <AlertOctagon size={16} className="mt-0.5 shrink-0 text-muted" />
           <span>
             <b>Total incomplet :</b> {dqe.sansPrix.length} poste(s) métré(s) sans prix (0 FCFA) ne sont pas
             comptés dans le total — {dqe.sansPrix.map((l) => `${l.n} ${l.des}`).join(' · ')}.
@@ -111,8 +125,8 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
       )}
 
       {surEstimes.length > 0 && (
-        <div className="flex items-start gap-2 rounded-xl border border-soleil/30 bg-soleil-soft/60 text-soleil-deep p-3 text-[12.5px]">
-          <Info size={15} className="mt-0.5 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-line bg-card p-3 text-[12.5px] text-ink">
+          <Info size={15} className="mt-0.5 shrink-0 text-muted" />
           <span>
             <b>{surEstimes.length} poste(s)</b> reposent sur des prix moyens estimés (non issus du barème RPR) :
             {' '}{surEstimes.slice(0, 6).map((l) => `${l.n} ${l.des}`).join(' · ')}{surEstimes.length > 6 ? ' …' : ''}.
@@ -122,13 +136,13 @@ export default function TabDQE({ totaux, prix, params, setParams, alertes = [], 
       )}
 
       {(dqe.alertes || []).map((a, i) => (
-        <div key={`dq${i}`} className="rounded-xl2 border px-3.5 py-2.5 flex gap-2.5 text-[13px] bg-laterite-soft border-laterite/30 text-laterite-deep">
-          <AlertOctagon size={16} className="shrink-0 mt-0.5" /><span><b className="uppercase text-[10.5px] tracking-wide mr-1.5">{a.niveau}</b>{a.msg}</span>
+        <div key={`dq${i}`} className="flex gap-2.5 rounded-xl2 border border-line bg-card px-3.5 py-2.5 text-[13px] text-ink">
+          <AlertOctagon size={16} className="mt-0.5 shrink-0 text-muted" /><span><b className="mr-1.5 rounded-md bg-muted-bg px-1.5 py-0.5 text-[10.5px] font-semibold tracking-wide text-muted">{a.niveau}</b>{a.msg}</span>
         </div>
       ))}
       {dqe.estimes?.length > 0 && (
-        <div className="flex items-start gap-2 rounded-xl border border-soleil/30 bg-soleil-soft/60 text-soleil-deep p-3 text-[12.5px]">
-          <Info size={15} className="mt-0.5 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-line bg-card p-3 text-[12.5px] text-ink">
+          <Info size={15} className="mt-0.5 shrink-0 text-muted" />
           <span><b>Postes à prix estimé par défaut (non confirmés) :</b> {dqe.estimes.map((l) => `${l.n} ${l.des}`).join(' · ')}.</span>
         </div>
       )}
