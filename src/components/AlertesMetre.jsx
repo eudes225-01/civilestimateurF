@@ -3,9 +3,9 @@ import { AlertOctagon, AlertTriangle, ArrowUpRight, Bell, ChevronDown, ChevronRi
 import { MEDIA_RAIL_ALERTES, NIVEAUX_ALERTE, preparerAlertes, sectionAlerte } from '../lib/alertesMetre.js'
 
 const STYLES = {
-  bloquante: { label: 'Bloquantes', singular: 'Bloquante', Icon: AlertOctagon, badge: 'bg-laterite-soft text-laterite-deep', edge: 'border-l-laterite' },
-  attention: { label: 'Attention', singular: 'Attention', Icon: AlertTriangle, badge: 'bg-soleil-soft text-[#895300]', edge: 'border-l-soleil' },
-  info: { label: 'Informations', singular: 'Info', Icon: Info, badge: 'bg-lagune-soft text-[#08717e]', edge: 'border-l-lagune' },
+  bloquante: { label: 'Bloquantes', singular: 'Bloquante', Icon: AlertOctagon },
+  attention: { label: 'Attention', singular: 'Attention', Icon: AlertTriangle },
+  info: { label: 'Informations', singular: 'Info', Icon: Info },
 }
 
 function allerSection(id, dialog) {
@@ -37,12 +37,12 @@ function ContenuAlertes({ liste, comptes, levels, dialog }) {
       <div className="grid min-w-0 gap-2 px-3 pb-4 sm:px-4">
         {selection.length === 0 && <p className="text-[13px] text-muted">Aucune alerte dans cette catégorie.</p>}
         {selection.map((a) => {
-          const { Icon, singular, badge, edge } = STYLES[a.niveau]
+          const { Icon, singular } = STYLES[a.niveau]
           const section = sectionAlerte(a.msg, levels)
           return (
-            <article key={a.index} className={`min-w-0 break-words rounded-xl border border-line border-l-[3px] ${edge} bg-card p-3`}>
+            <article key={a.index} className="min-w-0 break-words rounded-xl border border-line bg-card p-3">
               <div className="flex items-center gap-2">
-                <span className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold ${badge}`}><Icon size={14} aria-hidden="true" />{singular}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-muted-bg px-2 py-1 text-[11px] font-semibold text-muted"><Icon size={14} aria-hidden="true" />{singular}</span>
                 {section && <span className="text-[11px] font-semibold text-muted">{section.nom}</span>}
               </div>
               <p className="mt-2 text-[13px] leading-relaxed text-ink" id={`${id}-${a.index}`}>{a.msg}</p>
@@ -75,7 +75,7 @@ export default function AlertesMetre({ alertes = [], levels = [] }) {
   if (!liste.length) return null
   return (
     <aside className="metre-alertes-aside min-w-0 self-start" aria-label="Alertes du métré">
-      <div className={`metre-alertes-compact items-center justify-between gap-2 rounded-xl2 border p-3 sm:gap-3 sm:px-4 ${comptes.bloquante ? 'border-laterite/40 bg-laterite-soft' : 'border-line bg-card'}`}>
+      <div className="metre-alertes-compact items-center justify-between gap-2 rounded-xl2 border border-line bg-card p-3 sm:gap-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <Bell size={18} className="shrink-0 text-indigo" aria-hidden="true" />
           <div className="min-w-0"><p className="font-display text-[15px] font-bold">Alertes du métré</p><p className="text-[12px] text-muted">{comptes.bloquante} bloquante(s) · {comptes.attention} attention · {comptes.info} info</p></div>
