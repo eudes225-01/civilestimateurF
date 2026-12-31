@@ -102,7 +102,7 @@ export default function PlanAnalyzer({ proj, setProj, setLevels, setParams, couv
           Déposez votre dossier <b>sans classer les planches</b>, avec en plus, si vous l'avez, une <b>maquette IFC</b> (facultative) qui facilite la lecture des mesures de la vue en plan. Chaque vue est reconnue d'après son cartouche et ses codes
           (SF, P<i>n</i>, EF, HSP, (16+4)…), puis lue avec l'extracteur et le calcul propres à son type.
           Vous <b>vérifiez et corrigez</b> la lecture avant tout calcul ; le devis n'est jamais généré directement depuis la lecture.
-          Aucun plan n'est obligatoire : seules les données manquantes ou ambiguës vous seront demandées.
+          Aucun plan n'est obligatoire, mais <b>la vue en plan est fortement recommandée</b> : seules les données manquantes ou ambiguës vous seront demandées.
         </p>
       </div>
 

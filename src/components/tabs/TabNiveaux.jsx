@@ -165,9 +165,9 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
         <Separator />
         <label className="flex items-center gap-2 text-[13px] font-semibold text-ink">
           <input type="checkbox" checked={!!params.deductionHauteur?.actif} onChange={(e) => setP('deductionHauteur', { ...(params.deductionHauteur || {}), actif: e.target.checked })} className="w-3.5 h-3.5 accent-laterite" />
-          Déduire de la hauteur des murs : semelles, béton de propreté et chaînages
+          Déduire semelles, béton de propreté et chaînages de la hauteur des murs
         </label>
-        <p className="text-[11.5px] text-muted mt-1">À activer seulement si la hauteur saisie des murs est la hauteur <b>totale</b> (sinon un même élément serait déduit deux fois). Jamais appliqué au soubassement.</p>
+        <p className="text-[11.5px] text-muted mt-1">À activer seulement si la hauteur saisie des murs est la hauteur <b>totale</b>, mesurée du dessous du béton de propreté au sommet du mur, chaînages compris. Ne l'activez pas si vous avez saisi une hauteur sous plafond (HSP). Jamais appliqué au soubassement.</p>
         {params.deductionHauteur?.actif && (
           <div className="mt-2 flex flex-wrap gap-3">
             <div><Label>Hs semelles (m)</Label><NumIn value={params.deductionHauteur?.Hs} onChange={(v) => setP('deductionHauteur', { ...params.deductionHauteur, Hs: v })} w="w-[84px]" /></div>
@@ -312,8 +312,8 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
           </label>
           {fond.pleineMasse?.actif && (
             <>
-              <div><Label>Surface (m²) <span className="text-muted font-normal">(vide = emprise)</span></Label>
-                <NumIn value={fond.pleineMasse.surface} onChange={(v) => setFObj('pleineMasse', 'surface', v)} w="w-[110px]" /></div>
+              <div><Label>Surface (m²) <span className="text-muted font-normal">(vide = emprise{totaux.emprise > 0 ? ` : ${fmtNum(totaux.emprise, 2)} m²` : ''})</span></Label>
+                <NumIn value={fond.pleineMasse.surface} onChange={(v) => setFObj('pleineMasse', 'surface', v)} w="w-[110px]" ph={totaux.emprise > 0 ? fmtNum(totaux.emprise, 2) : undefined} /></div>
               <div><Label>Profondeur (m)</Label>
                 <NumIn value={fond.pleineMasse.prof} onChange={(v) => setFObj('pleineMasse', 'prof', v)} w="w-[90px]" /></div>
             </>
@@ -332,6 +332,7 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
               <div className="grid gap-2 text-[13px]">
                 <label className="flex items-center gap-2"><input type="checkbox" checked={purge} onChange={(e) => setT({ bloquant: false, purge: { ...(T.purge || {}), actif: e.target.checked } })} className="w-3.5 h-3.5 accent-laterite" />
                   Purge de sol impropre (évacuation totale + apport extérieur)</label>
+                <p className="text-[11.5px] text-muted -mt-1">À cocher si le sol ne convient pas (argile noire, vase…) : toutes les terres excavées sont évacuées et le remblai vient de l'extérieur.</p>
                 {purge && (
                   <div><Label>Justification obligatoire (étude géotechnique, sol rencontré…)</Label>
                     <Input value={T.purge?.justification || ''} onChange={(e) => setT({ purge: { ...(T.purge || {}), actif: true, justification: e.target.value } })} className="px-2 py-1.5 text-[12.5px]" /></div>
@@ -342,6 +343,9 @@ export default function TabNiveaux({ levels, setLevels, params, setParams, peutL
                   {ree.actif && (
                     <div className="flex items-center gap-2"><span className="text-[11px] text-muted">Part réemployable (0 à 1)</span>
                       <NumIn value={ree.taux} onChange={(v) => setT({ reemploi: { actif: true, taux: Math.min(1, v) } })} w="w-[70px]" step="0.05" /></div>
+                  )}
+                  {ree.actif && (
+                    <p className="text-[11.5px] text-muted -mt-1">Part des terres excavées pouvant servir en remblai : 1 = toutes, 0,5 = la moitié, 0 = aucune. À fixer selon l'étude de sol ou le sol observé sur site.</p>
                   )}
                   {!ree.actif && (<>
                     <label className="flex items-center gap-2"><input type="checkbox" checked={T.apportExterieur?.actif === true} onChange={(e) => setT({ apportExterieur: { ...(T.apportExterieur || {}), actif: e.target.checked } })} className="w-3.5 h-3.5 accent-laterite" />
