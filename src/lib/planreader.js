@@ -257,6 +257,9 @@ Réponds STRICTEMENT en JSON : { "ecarts": ["…phrase par écart constaté…"]
 Si tout concorde : { "ecarts": [], "confiance": "haute" }`
 
 const ERRORS = {
+  analyse_surchargee: 'Le service de lecture est surchargé. Réessayez dans quelques minutes.',
+  analyse_echec: "La lecture automatique a échoué. Réessayez ; si le problème continue, contactez l'équipe.",
+  proxy: 'Le service de lecture est injoignable. Réessayez dans un instant.',
   analyse_non_configuree: "Le service de lecture automatique n'est pas configuré sur le serveur (clé manquante).",
   auth_requise: 'Votre session a expiré : reconnectez-vous puis relancez la lecture.',
   session_invalide: 'Votre session a expiré : reconnectez-vous puis relancez la lecture.',

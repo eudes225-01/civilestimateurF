@@ -35,7 +35,11 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!supabase) return undefined
     let annule = false
-    supabase.auth.getSession().then(({ data }) => { if (!annule) { setSession(data.session); setChargement(false) } })
+    const echec = () => { if (!annule) setErreur('Impossible de vérifier votre session. Vérifiez votre connexion, puis rechargez la page.') }
+    supabase.auth.getSession()
+      .then(({ data, error }) => { if (error) echec(); if (!annule) setSession(data?.session ?? null) })
+      .catch(echec)
+      .finally(() => { if (!annule) setChargement(false) })
     const { data: sub } = supabase.auth.onAuthStateChange((_evt, s) => setSession(s))
     return () => { annule = true; sub.subscription.unsubscribe() }
   }, [])
