@@ -21,7 +21,7 @@ import { plansAbsents } from '../lib/planGate.js'
 import { CouvertureBandeau } from './ValidationExceptions.jsx'
 
 import { APP_GRATUITE } from '../config/mode.js'
-// `depots` / `setDepots` sont portés par App. Aucun plan n'est obligatoire : `couverture` (moteur) mesure ce qui est lu.
+// `depots` / `setDepots` sont portés par App. Six types de plans sont requis pour une analyse complète.
 // `peutLire` : le solde de crédits CST permet de démarrer une lecture (ou compte admin). Les dépôts restent libres ;
 // sans solde suffisant, seul le lancement de la lecture est bloqué et `onCredits` ouvre l'achat de crédits.
 // `solde` / `minimum` : affichés pour que le coût de la lecture ne soit jamais une surprise.
@@ -102,7 +102,7 @@ export default function PlanAnalyzer({ proj, setProj, setLevels, setParams, couv
           Déposez votre dossier <b>sans classer les planches</b>, avec en plus, si vous l'avez, une <b>maquette IFC</b> (facultative) qui facilite la lecture des mesures de la vue en plan. Chaque vue est reconnue d'après son cartouche et ses codes
           (SF, P<i>n</i>, EF, HSP, (16+4)…), puis lue avec l'extracteur et le calcul propres à son type.
           Vous <b>vérifiez et corrigez</b> la lecture avant tout calcul ; le devis n'est jamais généré directement depuis la lecture.
-          Les six plans sont obligatoires pour l'analyse : <b>plan architectural, plan de fondation, plan de coffrage, plan de toiture, plan de plomberie et plan d'électricité.</b>
+          Les six plans sont obligatoires pour l'analyse : <b>plan architectural, plan de fondation, plan de coffrage, plan de coupe, plan de plomberie et plan d'électricité.</b> Le plan de coupe doit inclure les coupes de détail.
         </p>
       </div>
 

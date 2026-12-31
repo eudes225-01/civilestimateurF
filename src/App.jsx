@@ -68,8 +68,8 @@ export default function App() {
   useEffect(() => { if (credits.retour) setCreditsOuvert(true) }, [credits.retour])
 
 
-  // Plans déposés. Plus aucun plan n'est obligatoire : le score de couverture (moteur) mesure ce qui est lu,
-  // et seules les données ambiguës ou absentes remontent, à confirmer avant l'export (ValidationExceptions).
+  // Dépôts de plans : six types sont requis pour l'analyse complète ; trois autres restent recommandés.
+  // Le score de couverture signale les données ambiguës ou absentes à confirmer avant l'export.
   const [depots, setDepots] = useState({})
   // Projet rouvert : les fichiers ne sont pas conservés, mais leurs noms le sont (pièces du dossier).
   const [conserves, setConserves] = useState({})

@@ -6,7 +6,7 @@ import {
   UploadCloud, FileText, Image as ImageIcon, X, Layers, Lock, Home, Scissors, Droplets,
   Zap, Grid3x3, Box, ArrowDownToLine, AlertTriangle, Ruler, Boxes, PlayCircle,
 } from 'lucide-react'
-import { CLES_DEPOT, typeDepot, estRecommande, DEPOT_LIBRE } from '../lib/planGate.js'
+import { CLES_DEPOT, typeDepot, estRecommande, estObligatoire, DEPOT_LIBRE } from '../lib/planGate.js'
 import { PLAN_ACCEPTS, PLAN_MAX_MB, IFC_MAX_MB, estIFC } from '../lib/planreader.js'
 import { EVT_OUVRIR_VIDEO_IFC } from './VideoGuideIFC.jsx'
 
@@ -14,7 +14,7 @@ import { EVT_OUVRIR_VIDEO_IFC } from './VideoGuideIFC.jsx'
 const META = {
   fondation:   { Ic: ArrowDownToLine, box: 'bg-laterite', ring: 'border-laterite bg-laterite-soft/60', hover: 'hover:border-laterite hover:bg-laterite-soft/40', multi: false, aide: 'Un fichier (ou une planche contenant le plan de fondation).' },
   plan:        { Ic: Layers,          box: 'bg-indigo',   ring: 'border-indigo bg-indigo-soft/60',     hover: 'hover:border-indigo hover:bg-indigo-soft/40',     multi: true,  aide: 'Un fichier par étage (RDC, R+1…) — ils sont rapprochés par niveau.' },
-  coupe:       { Ic: Scissors,        box: 'bg-lagune',   ring: 'border-lagune bg-lagune-soft/60',     hover: 'hover:border-lagune hover:bg-lagune-soft/40',     multi: true,  aide: 'Coupe générale ; ajoutez les coupes de détail si besoin. Source des HSP.' },
+  coupe:       { Ic: Scissors,        box: 'bg-lagune',   ring: 'border-lagune bg-lagune-soft/60',     hover: 'hover:border-lagune hover:bg-lagune-soft/40',     multi: true,  aide: 'Plan de coupe général et coupes de détail (A-A, B-B, escaliers…). Source des HSP.' },
   plomberie:   { Ic: Droplets,        box: 'bg-lagune',   ring: 'border-lagune bg-lagune-soft/60',     hover: 'hover:border-lagune hover:bg-lagune-soft/40',     multi: true,  aide: 'Un fichier par niveau si le réseau est dessiné par étage.' },
   electricite: { Ic: Zap,             box: 'bg-soleil',   ring: 'border-soleil bg-soleil-soft/60',     hover: 'hover:border-soleil hover:bg-soleil-soft/40',     multi: true,  aide: 'Gardez la légende des symboles dans le cadrage.' },
   poutraison:  { Ic: Grid3x3,         box: 'bg-jade',     ring: 'border-jade bg-jade-soft/60',         hover: 'hover:border-jade hover:bg-jade-soft/40',         multi: true,  aide: 'Un fichier par plancher (R+1, R+2…).' },
@@ -28,6 +28,7 @@ const fmtMo = (o) => `${(o / 1024 / 1024).toFixed(1)} Mo`
 function Slot({ type, files, onAdd, onRemove, disabled, verrouille }) {
   const t = typeDepot(type)
   const recommande = estRecommande(type)
+  const obligatoire = estObligatoire(type)
   const m = META[type]
   const inputRef = useRef(null)
   const [drag, setDrag] = useState(false)
@@ -51,7 +52,7 @@ function Slot({ type, files, onAdd, onRemove, disabled, verrouille }) {
       <div className="flex items-start gap-2.5">
         <div className={`shrink-0 w-9 h-9 rounded-[10px] grid place-items-center text-white ${m.box}`}><m.Ic size={18} /></div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display font-semibold text-[14px] leading-tight">{t.lab}{recommande && !verrouille && <span className="ml-1.5 align-middle text-[9.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-full bg-muted-bg text-muted border border-line">Recommandé</span>}{verrouille && <span className="ml-1.5 align-middle inline-flex items-center gap-1 text-[9.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-full bg-soleil-soft text-soleil-deep border border-soleil/30"><Lock size={9} /> CST</span>}</h3>
+          <h3 className="font-display font-semibold text-[14px] leading-tight">{t.lab}{obligatoire && <span className="ml-1.5 align-middle text-[9.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-full bg-laterite-soft text-laterite-deep border border-laterite/30">Obligatoire</span>}{recommande && <span className="ml-1.5 align-middle text-[9.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-full bg-muted-bg text-muted border border-line">Recommandé</span>}{verrouille && <span className="ml-1.5 align-middle inline-flex items-center gap-1 text-[9.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-full bg-soleil-soft text-soleil-deep border border-soleil/30"><Lock size={9} /> CST</span>}</h3>
           <p className="text-[11.5px] text-muted leading-snug mt-0.5">→ {t.module}</p>
         </div>
         {rempli && <span className="shrink-0 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-jade-soft text-jade-deep border border-jade/25">{files.length}</span>}
