@@ -386,19 +386,16 @@ async function appliquerPlancherLecture() {
   return false
 }
 
-// Lecture Kamai d'un PDF d'une page : envoi puis interrogation (10 min au plus).
-async function lireKamai(file) {
-  const pdfjs = await chargerPdfjs()
-  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise
-  if (doc.numPages > 1) throw new Error('Kamai : déposez un PDF d’une seule page.')
-  const { jobId } = await api.kamaiEnvoyer(await readBase64(file))
-  for (let i = 0; i < 85; i++) {
-    await new Promise((r) => setTimeout(r, 7000))
+// Lecture complémentaire d'une page PDF : envoi puis interrogation (10 min au plus).
+async function lireKamai(file, page) {
+  const { jobId } = await api.kamaiEnvoyer({ pdf: await readBase64(file), page, lectureId: idLecture })
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 15000))
     const r = await api.kamaiEtat(jobId)
     if (r.statut === 'termine') return r.elements
     if (r.statut === 'echec') break
   }
-  throw new Error('Kamai n’a pas pu lire ce plan.')
+  throw new Error('lecture_complementaire')
 }
 
 const mediaJpeg = (b64) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } })
@@ -420,7 +417,7 @@ async function chargerImages(file) {
  * @returns {Promise<{ok: true, data: Object} | {ok: false, code?: string, message: string}>}
  */
 export async function analyzePlans(depots = {}, opts = {}) {
-  const { verifier = true, kamai = false, onProgress = () => {} } = opts
+  const { verifier = true, onProgress = () => {} } = opts
   const fichiers = []
   // Dépôt libre (sans catégorie) d'abord, puis les dépôts classés par l'utilisateur.
   // Pour un dépôt libre, aucun type n'est annoncé : chaque vue est reconnue par signature (cartouche, codes).
@@ -513,7 +510,7 @@ export async function analyzePlans(depots = {}, opts = {}) {
           // Double lecture indépendante (bonus : son échec n'invalide pas l'extraction)
           // Vue en plan + Kamai : la 2e lecture est une extraction indépendante (même consigne), comparable.
           let seconde = null
-          if (kamai && route.type === 'plan') {
+          if (verifier && route.type === 'plan' && file.type === 'application/pdf') {
             try {
               dire(`Deuxième lecture — ${vue.nom || 'vue'}`)
               seconde = parseJSON(await callModel([{ role: 'user', content: [mediaJpeg(cropB64), { type: 'text', text: PROMPTS.plan }] }]))
@@ -529,7 +526,7 @@ export async function analyzePlans(depots = {}, opts = {}) {
             } catch (e) { if (e.code && e.code !== 'parse') throw e }
           }
           lectures.push({ type: route.type, data, vue: trace })
-          if (kamai && route.type === 'plan') doubles.push({ file, lecture: lectures[lectures.length - 1], a: data, b: seconde })
+          if (verifier && route.type === 'plan' && file.type === 'application/pdf') doubles.push({ file, page: pi, lecture: lectures[lectures.length - 1], a: data, b: seconde })
         }
       }
       fait += 1
@@ -540,28 +537,28 @@ export async function analyzePlans(depots = {}, opts = {}) {
     return { ok: false, code: 'parse', message: ERRORS.parse }
   }
 
-  // Troisième lecture : seulement pour les PDF où une vue en plan a été trouvée.
-  const comparaisons = []
-  for (const file of new Set(doubles.map((d) => d.file))) {
-    const vues = doubles.filter((d) => d.file === file)
-    let k = null, message = null
+  // Troisième lecture : uniquement les pages PDF qui contiennent une vue en plan.
+  for (const cle of new Set(doubles.map((d) => `${d.page}|${d.file.name}`))) {
+    const vues = doubles.filter((d) => `${d.page}|${d.file.name}` === cle)
+    const { file, page } = vues[0]
+    let k = null
+    const alertes = []
     try {
-      if (file.type !== 'application/pdf') throw new Error('Kamai ne lit ici que les PDF.')
-      dire(`Troisième lecture (Kamai) — ${file.name}, quelques minutes…`)
-      k = resumeKamai(await lireKamai(file))
-    } catch (e) { message = e?.error ? 'Lecture Kamai indisponible.' : e.message }
+      dire(`Contrôle des mesures — ${file.name}, quelques minutes…`)
+      k = resumeKamai(await lireKamai(file, page))
+    } catch (e) {
+      // Service non activé : silencieux. Sinon l'utilisateur est prévenu que le contrôle manque.
+      if (e?.error !== 'lecture_non_configuree') alertes.push(e?.error === 'credits_insuffisants' ? 'Contrôle complémentaire non effectué : crédits CST insuffisants.' : 'Contrôle complémentaire non effectué : vérifiez les mesures.')
+    }
     const c2 = vues.every((v) => v.b) ? resumeClaude(vues.map((v) => v.b)) : null
     const r = comparer(resumeClaude(vues.map((v) => v.a)), c2, k)
     if (r.retenue === 1) for (const v of vues) v.lecture.data = { ...v.b, incertitudes: v.b.incertitudes || [] }
-    for (const l of r.lignes) if (l.statut === 'majorite' || l.statut === 'conflit') {
-      const d = vues[0].lecture.data
-      d.incertitudes = [...(d.incertitudes || []), `${file.name} : les lectures divergent sur « ${l.lab} ».`]
-    }
-    comparaisons.push({ fichier: file.name, message, ...r })
+    for (const l of r.lignes) if (l.statut === 'majorite' || l.statut === 'conflit') alertes.push(`Les lectures automatiques divergent sur « ${l.lab} » : à vérifier.`)
+    const d = vues[0].lecture.data
+    d.incertitudes = [...(d.incertitudes || []), ...alertes.map((a) => `${file.name}, page ${page + 1} : ${a}`)]
   }
 
   const ex = consolider(lectures)
-  ex.comparaisons = comparaisons
   if (estVide(ex)) {
     // Si une maquette IFC a été refusée, on affiche sa vraie raison plutôt qu'un message générique.
     const msgIFC = lectures.find((l) => l.vue?.source === 'ifc' && l.vue.message)?.vue.message

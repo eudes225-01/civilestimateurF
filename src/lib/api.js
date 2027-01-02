@@ -68,8 +68,17 @@ export const api = {
   prix:        ()       => call('GET',  '/api/prix'),
   calcul:      (body)   => call('POST', '/api/calcul', body),
   analysePlan,
-  kamaiEnvoyer:  (pdf)  => call('POST', '/api/lecture-kamai', { pdf }),
-  kamaiEtat:     (id)   => call('GET',  `/api/lecture-kamai/${encodeURIComponent(id)}`),
+  annonces:       ()     => call('GET',    '/api/annonces'),
+  adminAnnonces:  ()     => call('GET',    '/api/admin/annonces'),
+  adminPublier:   (body) => call('POST',   '/api/admin/annonces', body),
+  adminSupprimer: (id)   => call('DELETE', `/api/admin/annonces/${id}`),
+  adminMessage:   (body) => call('POST',   '/api/admin/message', body),
+  kamaiEnvoyer:  (body) => call('POST', '/api/lecture-complementaire', body),
+  kamaiEtat:     async (id) => {
+    const res = await call('GET', `/api/lecture-complementaire/${encodeURIComponent(id)}`)
+    if (res?.cst && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVT_CST, { detail: res.cst }))
+    return res
+  },
   finaliserLecture,
   // Achat de crédits CST (FedaPay) : init reçoit le forfait choisi et renvoie l'URL de paiement ; verify confirme un
   // paiement au retour du navigateur. Le paiement exige l'acceptation explicite des conditions : le serveur en garde la preuve.

@@ -22,6 +22,8 @@ import { metrerProjet, PARAMS_DEFAUT, RATIOS_ACIER_DEFAUT, FONDATION_DEFAUT } fr
 const TabNiveaux = lazy(() => import('./components/tabs/TabNiveaux.jsx'))
 const TabPrix = lazy(() => import('./components/tabs/TabPrix.jsx'))
 const TabDQE = lazy(() => import('./components/tabs/TabDQE.jsx'))
+import Annonces from './components/Annonces.jsx'
+const AdminPanel = lazy(() => import('./components/AdminPanel.jsx'))
 const TabExport = lazy(() => import('./components/tabs/TabExport.jsx'))
 
 // Si un écran ne se charge pas (réseau coupé, nouvelle version en ligne), on l'explique au lieu d'une page blanche.
@@ -56,6 +58,7 @@ export default function App() {
   // Point d'entrée unique : une seule expérience, celle de l'ancien profil « professionnel »
   // (édition des prix, sous-détails, multi-niveaux, export DQE) pour tout le monde.
   const [started, setStarted] = useState(false)
+  const [vueAdmin, setVueAdmin] = useState(false)
   const [tab, setTab] = useState('projet')
   const [transitioning, setTransitioning] = useState(false)
   const [pendingTab, setPendingTab] = useState(null)
@@ -225,6 +228,11 @@ export default function App() {
           </button>
 
           <span className="flex-1" />
+          {credits.statut === 'admin' && (
+            <button onClick={() => setVueAdmin((v) => !v)} aria-pressed={vueAdmin} className="text-[12.5px] font-semibold px-2.5 py-1.5 rounded-lg border border-line hover:border-indigo">
+              {vueAdmin ? 'Retour au métré' : 'Administration'}
+            </button>
+          )}
           <button
             onClick={() => setStarted(false)}
             className="text-muted hover:text-indigo transition-colors p-1.5 rounded-lg hover:bg-muted-bg"
@@ -243,6 +251,10 @@ export default function App() {
 
       {/* ── Tabs ── */}
       <main className="max-w-[1180px] xl:max-w-none xl:px-10 2xl:px-14 w-full mx-auto px-[18px] pt-5 flex-1">
+        {vueAdmin && credits.statut === 'admin' ? (
+          <Suspense fallback={<p className="py-8 text-center text-[13px] text-muted">Chargement…</p>}><AdminPanel /></Suspense>
+        ) : (<>
+        <Annonces />
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar p-1.5 bg-card/70 backdrop-blur rounded-xl2 border border-line shadow-soft">
           {TABS.map((t, i) => {
             const on = tab === t.k
@@ -306,6 +318,7 @@ export default function App() {
             </span>
           )}
         </div>
+      </>)}
       </main>
 
       <Footer prix={prixInfo} />

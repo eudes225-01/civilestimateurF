@@ -14,7 +14,6 @@ import { EVT_CST } from '../lib/api.js'
 import { fmtCst } from '../lib/acces.js'
 import PlanDeposits from './PlanDeposits.jsx'
 import PlanReview from './PlanReview.jsx'
-import TripleLecture from './TripleLecture.jsx'
 import PlanHelp from './PlanHelp.jsx'
 import VideoGuideIFC from './VideoGuideIFC.jsx'
 import GuideExportIFC from './GuideExportIFC.jsx'
@@ -33,7 +32,6 @@ export default function PlanAnalyzer({ proj, setProj, setLevels, setParams, couv
   const [errorGuide, setErrorGuide] = useState(null)
   const [ex, setEx] = useState(null)
   const [applied, setApplied] = useState(false)
-  const [kamai, setKamai] = useState(false)
   const [conso, setConso] = useState(null) // CST consommés par la dernière lecture : { cout, appels }
 
   // Chaque appel facturé renvoie son coût (événement émis par lib/api.js) : on cumule celui de la lecture en cours.
@@ -53,7 +51,7 @@ export default function PlanAnalyzer({ proj, setProj, setLevels, setParams, couv
   const analyser = async () => {
     if (!nbFichiers) return
     setBusy(true); setError(''); setErrorGuide(null); setEx(null); setApplied(false); setConso(null); setProgress({ fait: 0, total: nbFichiers, message: 'Préparation…' })
-    const res = await analyzePlans(depots, { verifier: true, kamai: admin && kamai, onProgress: setProgress })
+    const res = await analyzePlans(depots, { verifier: true, onProgress: setProgress })
     setBusy(false); setProgress(null)
     if (!res.ok) { setError(res.message); setErrorGuide(res.guide || null); return }
     const data = res.data
@@ -129,20 +127,6 @@ export default function PlanAnalyzer({ proj, setProj, setLevels, setParams, couv
         {/* Vidéo facultative, annoncée avant les dépôts (démarrage automatique à la première visite) */}
         <VideoGuideIFC />
 
-        {admin && (
-          <fieldset className="mb-4" disabled={busy}>
-            <legend className="text-[13px] font-semibold mb-2">Mode de lecture</legend>
-            <div className="grid sm:grid-cols-2 gap-2">
-              {[[false, 'Double lecture', 'Claude lit puis vérifie.'], [true, 'Triple lecture', 'Vues en plan : deux lectures Claude, puis Kamai arbitre. PDF d’une page.']].map(([v, titre, aide]) => (
-                <label key={titre} className={`cursor-pointer rounded-xl2 border-2 px-3.5 py-2.5 ${kamai === v ? 'border-lagune bg-lagune-soft/50' : 'border-line'}`}>
-                  <input type="radio" name="mode-lecture" className="mr-2" checked={kamai === v} onChange={() => setKamai(v)} />
-                  <b className="text-[13px]">{titre}</b>
-                  <span className="block text-[11.5px] text-muted">{aide}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
         <PlanDeposits depots={depots} setDepots={changerDepots} disabled={busy} />
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -154,7 +138,7 @@ export default function PlanAnalyzer({ proj, setProj, setLevels, setParams, couv
             <Button variant="ghost" onClick={() => changerDepots({})}><Trash2 size={14} /> Tout retirer</Button>
           )}
           {!nbFichiers && <span className="text-[12.5px] text-muted">Déposez vos plans (jusqu'à {PLAN_MAX_MB} Mo chacun).</span>}
-          {nbFichiers > 0 && !busy && <span className="text-[12.5px] text-muted">Le plan sert uniquement à produire votre devis. {admin && kamai ? 'Triple lecture active.' : 'Double lecture active.'}</span>}
+          {nbFichiers > 0 && !busy && <span className="text-[12.5px] text-muted">Le plan sert uniquement à produire votre devis. Double lecture active.</span>}
         </div>
 
         {/* ── Plans recommandés : information seulement, jamais un verrou ── */}
@@ -196,7 +180,6 @@ export default function PlanAnalyzer({ proj, setProj, setLevels, setParams, couv
         )}
 
         {ex && !applied && ex.guideIFC && <div className="mt-4"><GuideExportIFC guide={ex.guideIFC} /></div>}
-        {ex?.comparaisons && !applied && <TripleLecture comparaisons={ex.comparaisons} />}
         {ex && !applied && <PlanReview ex={ex} setEx={setEx} onValider={valider} />}
 
         {applied && (

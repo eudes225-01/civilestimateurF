@@ -2,8 +2,8 @@
 // Politiques d'utilisation — source unique côté interface (résumé de l'écran d'accueil + conditions complètes).
 // Le backend sert le même texte sur GET /api/politiques (civilestimateur-backend/src/routes/politiques.js) :
 // à modifier ensemble, en incrémentant POLITIQUES_VERSION.
-export const POLITIQUES_VERSION = "3.5"
-export const POLITIQUES_DATE = "24 décembre 2026"
+export const POLITIQUES_VERSION = "3.6"
+export const POLITIQUES_DATE = "2 janvier 2027"
 
 export const POLITIQUES_RESUME = [
   "Vos quantités et prix sont calculés avec le Guide du métré et le barème RPR : ce sont des estimations sérieuses, à valider par le professionnel qui signe l'offre (elles ne remplacent ni le CCTP, ni un métré d'exécution, ni une étude géotechnique).",
@@ -25,7 +25,7 @@ export const POLITIQUES_SECTIONS = [
   },
   {
     "t": "3. Lecture automatique des plans (crédits CST)",
-    "c": "Les plans déposés sont transmis à un prestataire d'analyse automatique d'images (Anthropic) pour en extraire dimensions et éléments. Cette lecture peut comporter des erreurs : vous vérifiez et corrigez les valeurs proposées avant tout calcul. Les fichiers de plans ne sont pas conservés sur nos serveurs et ne sont utilisés que pour produire votre métré."
+    "c": "Les plans déposés sont transmis à des prestataires d'analyse automatique (Anthropic, modèles Claude, et Kamai) pour en extraire dimensions et éléments. Les pages de vue en plan au format PDF sont aussi lues par Kamai : chaque page est facturée 2 000 CST, restitués si le traitement échoue. Cette lecture peut comporter des erreurs : vous vérifiez et corrigez les valeurs proposées avant tout calcul. Les fichiers de plans ne sont pas conservés sur nos serveurs et ne sont utilisés que pour produire votre métré."
   },
   {
     "t": "4. Gratuit et crédits CST",
