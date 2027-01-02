@@ -68,6 +68,8 @@ export const api = {
   prix:        ()       => call('GET',  '/api/prix'),
   calcul:      (body)   => call('POST', '/api/calcul', body),
   analysePlan,
+  kamaiEnvoyer:  (pdf)  => call('POST', '/api/lecture-kamai', { pdf }),
+  kamaiEtat:     (id)   => call('GET',  `/api/lecture-kamai/${encodeURIComponent(id)}`),
   finaliserLecture,
   // Achat de crédits CST (FedaPay) : init reçoit le forfait choisi et renvoie l'URL de paiement ; verify confirme un
   // paiement au retour du navigateur. Le paiement exige l'acceptation explicite des conditions : le serveur en garde la preuve.

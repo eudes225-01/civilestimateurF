@@ -17,6 +17,7 @@ import { messageCreditsInsuffisants } from './acces.js'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.mjs?url'
 import { TYPES_PLANS, CLES_TYPES_PLANS, routerPlan, lireIFC } from 'civilestimateur-engine'
 import { consolider, estVide } from './planmerge.js'
+import { comparer, resumeClaude, resumeKamai } from './tripleLecture.js'
 
 export { extractionToProject, normPiece, normMur, normPoteau } from './planmerge.js'
 
@@ -385,6 +386,21 @@ async function appliquerPlancherLecture() {
   return false
 }
 
+// Lecture Kamai d'un PDF d'une page : envoi puis interrogation (10 min au plus).
+async function lireKamai(file) {
+  const pdfjs = await chargerPdfjs()
+  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise
+  if (doc.numPages > 1) throw new Error('Kamai : déposez un PDF d’une seule page.')
+  const { jobId } = await api.kamaiEnvoyer(await readBase64(file))
+  for (let i = 0; i < 85; i++) {
+    await new Promise((r) => setTimeout(r, 7000))
+    const r = await api.kamaiEtat(jobId)
+    if (r.statut === 'termine') return r.elements
+    if (r.statut === 'echec') break
+  }
+  throw new Error('Kamai n’a pas pu lire ce plan.')
+}
+
 const mediaJpeg = (b64) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } })
 
 async function chargerImages(file) {
@@ -404,7 +420,7 @@ async function chargerImages(file) {
  * @returns {Promise<{ok: true, data: Object} | {ok: false, code?: string, message: string}>}
  */
 export async function analyzePlans(depots = {}, opts = {}) {
-  const { verifier = true, onProgress = () => {} } = opts
+  const { verifier = true, kamai = false, onProgress = () => {} } = opts
   const fichiers = []
   // Dépôt libre (sans catégorie) d'abord, puis les dépôts classés par l'utilisateur.
   // Pour un dépôt libre, aucun type n'est annoncé : chaque vue est reconnue par signature (cartouche, codes).
@@ -424,6 +440,7 @@ export async function analyzePlans(depots = {}, opts = {}) {
 
   nouvelleLecture() // une lecture = tous les appels qui suivent ; le premier exige le solde minimum de CST
   const lectures = []
+  const doubles = [] // vues en plan : { file, lecture, a, b }
   let guideIFC = null   // guide d'export (ArchiCAD) renvoyé par le lecteur quand la maquette est refusée
   let fait = 0
   const total = fichiers.length + ifcFichiers.length
@@ -494,7 +511,14 @@ export async function analyzePlans(depots = {}, opts = {}) {
           }
 
           // Double lecture indépendante (bonus : son échec n'invalide pas l'extraction)
-          if (verifier) {
+          // Vue en plan + Kamai : la 2e lecture est une extraction indépendante (même consigne), comparable.
+          let seconde = null
+          if (kamai && route.type === 'plan') {
+            try {
+              dire(`Deuxième lecture — ${vue.nom || 'vue'}`)
+              seconde = parseJSON(await callModel([{ role: 'user', content: [mediaJpeg(cropB64), { type: 'text', text: PROMPTS.plan }] }]))
+            } catch (e) { if (e.code && e.code !== 'parse') throw e }
+          } else if (verifier) {
             try {
               dire(`Relecture indépendante — ${TYPES_PLANS[route.type].court} · ${vue.nom || 'vue'}`)
               const verif = parseJSON(await callModel([{ role: 'user', content: [mediaJpeg(cropB64), { type: 'text', text: PROMPT_VERIF(JSON.stringify(data)) }] }]))
@@ -505,6 +529,7 @@ export async function analyzePlans(depots = {}, opts = {}) {
             } catch (e) { if (e.code && e.code !== 'parse') throw e }
           }
           lectures.push({ type: route.type, data, vue: trace })
+          if (kamai && route.type === 'plan') doubles.push({ file, lecture: lectures[lectures.length - 1], a: data, b: seconde })
         }
       }
       fait += 1
@@ -515,7 +540,28 @@ export async function analyzePlans(depots = {}, opts = {}) {
     return { ok: false, code: 'parse', message: ERRORS.parse }
   }
 
+  // Troisième lecture : seulement pour les PDF où une vue en plan a été trouvée.
+  const comparaisons = []
+  for (const file of new Set(doubles.map((d) => d.file))) {
+    const vues = doubles.filter((d) => d.file === file)
+    let k = null, message = null
+    try {
+      if (file.type !== 'application/pdf') throw new Error('Kamai ne lit ici que les PDF.')
+      dire(`Troisième lecture (Kamai) — ${file.name}, quelques minutes…`)
+      k = resumeKamai(await lireKamai(file))
+    } catch (e) { message = e?.error ? 'Lecture Kamai indisponible.' : e.message }
+    const c2 = vues.every((v) => v.b) ? resumeClaude(vues.map((v) => v.b)) : null
+    const r = comparer(resumeClaude(vues.map((v) => v.a)), c2, k)
+    if (r.retenue === 1) for (const v of vues) v.lecture.data = { ...v.b, incertitudes: v.b.incertitudes || [] }
+    for (const l of r.lignes) if (l.statut === 'majorite' || l.statut === 'conflit') {
+      const d = vues[0].lecture.data
+      d.incertitudes = [...(d.incertitudes || []), `${file.name} : les lectures divergent sur « ${l.lab} ».`]
+    }
+    comparaisons.push({ fichier: file.name, message, ...r })
+  }
+
   const ex = consolider(lectures)
+  ex.comparaisons = comparaisons
   if (estVide(ex)) {
     // Si une maquette IFC a été refusée, on affiche sa vraie raison plutôt qu'un message générique.
     const msgIFC = lectures.find((l) => l.vue?.source === 'ifc' && l.vue.message)?.vue.message
